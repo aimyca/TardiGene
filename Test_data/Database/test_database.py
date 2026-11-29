@@ -19,7 +19,7 @@ import zipfile, gzip
 from Bio import SeqIO
 import django
 
-from tardigene_exceptions import FileNotSeenError, InvalidFormatError, UnknownFormatError
+from tardigene_exceptions import InvalidFormatError, UnknownFormatError
 import utils
 # Keeping script as standalone
 # Otherwise need to create tardigene/management/commands/add_genes.py
@@ -56,7 +56,12 @@ def add_records_from_upload(fn):
     Gene.objects.bulk_create(genes)
     print(f"Genes in db : {Gene.objects.count()}")
 
-def add_genome(genome_fn):
+def add_genome(genome_fn,
+               species=None,
+               description=None,
+               accession=None,
+               annotations=None,
+               is_assembled=True):
     """
     Genomes must be gzipped before being added to DB. 
     Genomes (from NCBI) contain scaffold sequences. To find genes, it is necessary to run a blast or mafft against a database.
@@ -66,7 +71,7 @@ def add_genome(genome_fn):
 
     # If zipped OR gzipped, open as such, parse 
     if not os.path.isfile(genome_fn):
-        raise FileNotSeenError(f"File '{genome_fn}' not seen.")
+        raise FileNotFoundError(f"File '{genome_fn}' not seen.")
 
     if not utils.isFasta(genome_fn):
         raise InvalidFormatError(f"File {genome_fn} should be a fasta file or a gzipped fasta file ending in '.gz'")

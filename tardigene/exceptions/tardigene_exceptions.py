@@ -14,7 +14,13 @@ class EmptyDatabaseError(TardigeneException):
     """
     pass 
 
-class FileNotSeenError(TardigeneException):
+class MissingDatabaseError(TardigeneException):
+    pass
+
+class EmptySequenceError(TardigeneException):
+    pass 
+
+class UnknownBlastMethodError(TardigeneException):
     pass
 
 class InvalidFormatError(TardigeneException):

@@ -61,3 +61,5 @@ PATH=$PATH:path/to/binary
 # For example with OrthoFinder 
 PATH=$PATH:OrthoFinder_source/orthofinder.py
 ```
+
+Note : need to include instructions regarding `pyproject.toml`.

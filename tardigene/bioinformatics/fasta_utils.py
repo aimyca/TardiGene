@@ -5,6 +5,9 @@ DNA_ALPHABET = set("ACGTRYSWKMBDHVN")
 
 
 def validate_fasta(fasta_path, single_sequence=False):
+    """
+    NOTE : validate_fasta should not return records, it should return a boolean. If you wish to keep its current working, change the name
+    """
     fasta_path = Path(fasta_path)
     if not fasta_path.is_file():
         raise FileNotFoundError(f" Fichier FASTA introuvable: {fasta_path}")

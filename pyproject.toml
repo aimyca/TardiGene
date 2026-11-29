@@ -1,0 +1,6 @@
+[project]
+name = "tardigene-project"
+version = "0.1"
+
+[tool.setuptools]
+packages = ["tardigene", "tardigene.bioinformatics", "tardigene.exceptions"]

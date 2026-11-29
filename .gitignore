@@ -1,5 +1,13 @@
 OrthoFinder_source/
-Database/
+
+# Heavy files 
+*gz
+*fq
+*fastq
+*fa 
+*fasta 
+*faa 
+*fna 
 
 # Environnements virtuels Python
 .venv/

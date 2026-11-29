@@ -1,6 +1,6 @@
 """
 This file contains the relationnal schemas for the database
-Since Tardigrada genomes can weigh up to 80 Gigs, it would be wiser to only store accession ids 
+Since Tardigrada genomes can weigh up to a couple Gigs, it would be wiser to only store accession ids 
 
 ids may not be shared due to different source online databases, better use the scientific name 
 
@@ -55,15 +55,14 @@ class SequenceRessource(models.Model):
     def __str__(self):
         return self.name
 
-class Genome(models.Model):
+class Genome(models.Model, SequenceRessource):
     """
     Stores genomes from various databases
     """
     is_assembled = models.BooleanField(null=True) # default field value is None
 
 
-class Transcriptome(models.Model):
-    pass
+class Transcriptome(models.Model, SequenceRessource):
 
     def __str__(self):
         return f"{self.name}"
@@ -81,6 +80,9 @@ class Assembly(models.Model):
     gc = models.FloatField(blank=True, null=True)
     n50 = models.BigIntegerField(blank=True, null=True)
     busco = models.IntegerField(blank=True, null=True)
+    # Fields used for genome comparison 
+    genome_size = models.IntegerField(blank=True, null=True)
+    gene_density = models.FloatField(blank=True, null=True)
 
     def __str__(self):
         return self.id

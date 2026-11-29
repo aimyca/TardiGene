@@ -14,16 +14,16 @@ from io import TextIOWrapper
 from urllib.parse import urlparse
 
 from Bio import SeqIO
-from tardigene_exceptions import MissingDependancyError, InvalidFormatError
+from tardigene.exceptions.tardigene_exceptions import MissingDependancyError, InvalidFormatError
 
 
 def get_binary_path(bin_name):
     """
-    Checks if :Bin: is on the PATH. If not able to find it, raises an exception.
+    Checks if :bin_name: is on the PATH. If not able to find it, raises an exception.
     """
     bin_path = shutil.which(bin_name)
     if bin_path is None:
-        raise Exception(f"Dependancy not met for {bin_name} or binary not in system PATH.")
+        raise Exception(f"Dependancy not met for {bin_name} or binary not on your system PATH.")
     return bin_path
 
 

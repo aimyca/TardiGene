@@ -14,7 +14,7 @@ Testing web utilities for getting :
 
 import os 
 
-import web 
+from tardigene import web, utils 
 
 SPECIES_EXIST_NCBI = "Hypsibius dujardini"
 SPECIES_NOT_EXIST_NCBI = "Bertolanius mahunkai"
@@ -67,11 +67,14 @@ def test_inspect_assembly_files(assembly):
     fns: dict[str, str] = inspect_return["files"]
     return fns
 
-def test_download_file(url, local_path="."):
+def test_download_file(url, local_path="test"):
     return web._download_file(url, local_path)
 
+def test_download_files(assembly, types, base_folder):
+    return web._download_files(assembly, types, base_folder)
+
 def test_save_metadata(assembly, download_result):
-    pass 
+    return web.save_metadata(assembly, download_result)
 
 if __name__ == "__main__":
     # assembly = test_ncbi(SPECIES_EXIST_NCBI) # check 
@@ -88,6 +91,10 @@ if __name__ == "__main__":
     assembly = assembly[0]
     urls_gff: list = test_inspect_assembly_files(assembly)["fna"] # check
     url = urls_gff[0]
+    print(url)
  
-    # print(test_download_file(url)) # FAILED, NEED TO REFACTOR FUNCTION
+    # print(test_download_file(url)) # check, need to refactor function as it is too long
+    download_result = test_download_files(assembly, ["fna"], "test") # check 
+    metadata = test_save_metadata(assembly, download_result) # check
+    print(metadata)
 

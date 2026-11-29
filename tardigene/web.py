@@ -11,8 +11,10 @@ import ftplib
 import time
 import requests
 
+import tempfile
+
 from urllib.parse import quote, urljoin, urlparse
-from utils import is_valid_gzip, is_allowed_url
+from tardigene.utils import is_valid_gzip, is_allowed_url
 
 
 # Configuration
@@ -518,14 +520,14 @@ def _download_file(url, local_path):
     if not is_allowed_url(url):
         raise ValueError("URL de téléchargement non autorisée.")
 
-    temporary = local_path + ".part"
+    temporary = tempfile.NamedTemporaryFile()
     failures_without_progress = 0
     last_error = None
 
     while failures_without_progress < MAX_FAILURES_WITHOUT_PROGRESS:
         size_before = (
-            os.path.getsize(temporary)
-            if os.path.exists(temporary)
+            os.path.getsize(temporary.name)
+            if os.path.exists(temporary.name)
             else 0
         )
 
@@ -537,7 +539,7 @@ def _download_file(url, local_path):
         print(
             f"Téléchargement {os.path.basename(local_path)}"
             + (
-                f" (reprise à {size_before} octets)"
+                f" (reprise à {size_before/2**20} Moctets)"
                 if size_before else ""
             )
         )
@@ -551,8 +553,8 @@ def _download_file(url, local_path):
             ) as response:
 
                 if response.status_code == 416:
-                    if os.path.exists(temporary):
-                        os.remove(temporary)
+                    if os.path.exists(temporary.name):
+                        os.unlink(temporary.name)
 
                     raise IOError(
                         "Reprise refusée (416), nouveau téléchargement."
@@ -587,14 +589,14 @@ def _download_file(url, local_path):
                         if length is not None else None
                     )
 
-                with open(temporary, mode) as output:
+                with open(temporary.name, mode) as output:
                     for block in response.iter_content(
                         chunk_size=1024 * 1024
                     ):
                         if block:
                             output.write(block)
 
-            size_now = os.path.getsize(temporary)
+            size_now = os.path.getsize(temporary.name)
 
             if size_now > size_before:
                 failures_without_progress = 0
@@ -606,16 +608,21 @@ def _download_file(url, local_path):
                 and size_now != expected_total
             ):
                 raise IOError(
-                    f"Taille incomplète ({size_now}/{expected_total})"
+                    f"Taille incomplète ({size_now/2*20}/{expected_total/2**20})"
                 )
 
-            if not is_valid_gzip(temporary):
-                os.remove(temporary)
+            if not is_valid_gzip(temporary.name):
+                os.unlink(temporary.name)
                 raise IOError(
                     "Le fichier téléchargé n'est pas un gzip valide."
                 )
 
-            os.replace(temporary, local_path)
+            mode = "wb"
+            with open(local_path, mode) as handle:
+                temporary.seek(0)
+                content = temporary.read()
+                handle.write(content)
+
             print("Téléchargement terminé et vérifié.")
 
             return True, None
@@ -653,10 +660,10 @@ def _download_files(assembly, types_to_download, base_folder="data"):
 
     for kind in types_to_download:
         if kind not in FILE_TYPES:
-            raise ValueError(f"Type de fichier invalide : {kind}")
+            raise ValueError(f"Type de fichier invalide : {kind}") # InvalidFormatError
 
-    species_name = assembly.get("species") or "unknown_species"
-    accession = assembly.get("accession") or "unknown_assembly"
+    species_name = assembly.get("species", "unknown_species") 
+    accession = assembly.get("accession", "unknown_assembly")
 
     species_folder = re.sub(
         r"[^A-Za-z0-9_.-]",
@@ -723,7 +730,7 @@ def _download_files(assembly, types_to_download, base_folder="data"):
             if os.path.exists(local_path):
                 os.remove(local_path)
 
-            success, message = download_file(url, local_path)
+            success, message = _download_file(url, local_path)
 
             if success:
                 downloaded[kind].append(local_path)
