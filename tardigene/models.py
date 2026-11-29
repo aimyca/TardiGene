@@ -55,14 +55,14 @@ class SequenceRessource(models.Model):
     def __str__(self):
         return self.name
 
-class Genome(models.Model, SequenceRessource):
+class Genome(models.Model):
     """
     Stores genomes from various databases
     """
     is_assembled = models.BooleanField(null=True) # default field value is None
 
 
-class Transcriptome(models.Model, SequenceRessource):
+class Transcriptome(models.Model):
 
     def __str__(self):
         return f"{self.name}"
