@@ -72,20 +72,32 @@ class Assembly(models.Model):
     It is assumed there may be multiple assemblies for a given species therefore the primary key cannot be species name. 
     No delete cascade should be applied as this relation will be used for the history.
     """
+    SOURCES = [
+        ("NCBI", "NCBI"),
+        ("ENSEMBL", "Ensembl Metazoa"),
+        ("NGDC", "NGDC-CNCB"),
+    ]
+
     id = models.CharField(max_length=511, primary_key=True)
     species = models.ForeignKey(Record, on_delete=models.PROTECT, related_name="assemblies")
-    classe = models.CharField(max_length=255)
+    classe = models.CharField(max_length=255, blank=True, default="")
     genes = models.IntegerField(null=True, blank=True)
     proteins = models.IntegerField(blank=True, null=True)
     gc = models.FloatField(blank=True, null=True)
     n50 = models.BigIntegerField(blank=True, null=True)
     busco = models.IntegerField(blank=True, null=True)
     # Fields used for genome comparison 
-    genome_size = models.IntegerField(blank=True, null=True)
+    genome_size = models.BigIntegerField(blank=True, null=True)
+    n_sequences = models.IntegerField(null=True, blank=True)
     gene_density = models.FloatField(blank=True, null=True)
+    assembly_level = models.CharField(max_length=50, blank=True, default="")
+
+    # Source database 
+    source = models.CharField(max_length=10, choices=SOURCES, blank=True, default="")
+    source_identifier = models.CharField(max_length=255, blank=True, default="")
 
     def __str__(self):
-        return self.id
+        return f"{self.species.scientific_name} ({self.id})"
 
 class Gene(models.Model):
     """
