@@ -305,3 +305,15 @@ def test_download_file_rejects_unauthorized_url(monkeypatch):
 
     except ValueError as error:
         assert str(error) == "URL de téléchargement non autorisée."
+
+# if __name__ == "__main__":
+#     test_normalize_assembly()
+#     test_ncbi_ftp_path()
+#     test_request_json(monkeypatch)
+#     test_request_json_http_error(monkeypatch)
+#     test_search_ncbi(monkeypatch)
+#     test_search_ngdc(monkeypatch)
+#     test_search_ensembl(monkeypatch)
+#     test_search_external_databases(monkeypatch)
+#     test_inspect_ncbi(monkeypatch)
+#     test_download_file_rejects_unauthorized_url(monkeypatch)

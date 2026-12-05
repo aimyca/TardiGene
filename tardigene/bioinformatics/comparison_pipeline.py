@@ -2,7 +2,8 @@ from django.db.models import Max
  
 from ..models import Assembly, Record
  
-import web  # recherche dans les bases
+from tardigene.web.ngdc import search_ngdc
+from tardigene.web.web import search_external_databases
 from .db_statistics import fetch_statistics
  
 # Noms de sources utilisés par web.py
@@ -15,9 +16,9 @@ SOURCE_CODES = {
 #cherche espece dans bdd 
 def search(species, ngdc_accession=None):
     if species:
-        return web.search_external_databases(species, ngdc_accession)
+        return search_external_databases(species, ngdc_accession)
     try:
-        return {"assemblies": web.search_ngdc(ngdc_accession), "errors": {}}
+        return {"assemblies": search_ngdc(ngdc_accession), "errors": {}}
     except Exception as error:
         return {"assemblies": [], "errors": {"NGDC-CNCB": str(error)}}
 

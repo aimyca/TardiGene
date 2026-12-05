@@ -53,14 +53,14 @@ def isFastq(fn):
     name = fn.lower()
     opener = open
 
-    if name.endswith("gzip"):
+    if name.endswith(".gz"):
         opener, name = gzip.open, name[:-3]
 
     if not name.endswith(formats):
         return False
     
     try:
-        with opener(fn, "r") as f:
+        with opener(fn, "rb") as f:
             return f.read(1).lstrip() == b"@"
     except os.OSError:
         return False

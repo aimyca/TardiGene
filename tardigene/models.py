@@ -118,8 +118,8 @@ class Gene(models.Model):
     seq = models.TextField(null=True)
     start = models.BigIntegerField(blank=True, null=True)
     end = models.BigIntegerField(blank=True, null=True)
-    strand = models.CharField(max_length=1, choices=Strand.choices, blank=True, null=True)
-    protein_accession = models.CharField(max_length=63, blank=True, null=True) # if the gene is proteinophoric
+    strand = models.CharField(max_length=1, choices=Strand.choices, blank=True)
+    protein_accession = models.CharField(max_length=63, blank=True) # if the gene is protein coding
 
     class Meta:
         """Makes sure start <= end"""
