@@ -176,7 +176,7 @@
     font-size: 13px;
 }
 
-/* AJOUT POUR LES RESULTATS (alignement MAFFT au format FASTA) */
+/* LES RESULTATS (alignement MAFFT au format FASTA) */
 
 .alignment-fasta {
     padding: 14px;
@@ -236,3 +236,19 @@
         text-align: center;
     }
 }
+
+/* alignment colors */
+.alignment i,
+.alignment-legend i { font-weight: 700; }
+
+.alignment i.same,
+.alignment-legend i.same { background: #b4e8cd; color: #0d5a40; }
+
+.alignment i.diff,
+.alignment-legend i.diff { background: #ffb84d; color: #5c3000; }
+
+.alignment i.gap,
+.alignment-legend i.gap  { background: #d5d9df; color: #4b5563; }
+
+.alignment i.ins,
+.alignment-legend i.ins  { background: #cdb9f5; color: #3a1a8c; }
