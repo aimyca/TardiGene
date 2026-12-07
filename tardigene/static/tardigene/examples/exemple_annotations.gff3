@@ -1,0 +1,7 @@
+##gff-version 3
+##sequence-region contig_1 1 120
+##sequence-region contig_2 1 60
+contig_1	TardiGen	gene	10	90	.	+	.	ID=gene_0001;Name=exemple_1
+contig_1	TardiGen	mRNA	10	90	.	+	.	ID=mrna_0001;Parent=gene_0001
+contig_1	TardiGen	CDS	10	90	.	+	0	ID=cds_0001;Parent=mrna_0001
+contig_2	TardiGen	gene	5	55	.	-	.	ID=gene_0002;Name=exemple_2

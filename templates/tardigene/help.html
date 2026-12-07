@@ -107,6 +107,7 @@
                     <tr>
                         <th>Type de données</th>
                         <th>Extensions</th>
+                        <th>Exemple</th>
                     </tr>
                 </thead>
 
@@ -114,28 +115,26 @@
                     <tr>
                         <td>Génome (FASTA nucléotidique)</td>
                         <td>.fna, .fa, .fasta</td>
+                        <td><a href="{% static 'tardigene/examples/exemple_genome.fasta' %}" download>Télécharger</a></td>
                     </tr>
                     <tr>
                         <td>Protéines (FASTA)</td>
                         <td>.faa, .fa, .fasta</td>
+                        <td><a href="{% static 'tardigene/examples/exemple_proteines.faa' %}" download>Télécharger</a></td>
                     </tr>
                     <tr>
                         <td>Annotations</td>
                         <td>.gff3, .gff, .gtf</td>
+                        <td><a href="{% static 'tardigene/examples/exemple_annotations.gff3' %}" download>Télécharger</a></td>
                     </tr>
                     <tr>
                         <td>Tableau de gènes</td>
                         <td>.csv</td>
+                        <td><a href="{% static 'tardigene/examples/exemple_genes.csv' %}" download>Télécharger</a></td>
                     </tr>
                 </tbody>
             </table>
         </div>
-
-        <h3>Exemple de format FASTA</h3>
-
-        <pre class="help-code">&gt;nom_de_la_sequence description
-ATGGCTAGCTAGGATCCGATCGATCGGATCGA
-TTAGCCGATCGATCGGCTAGCTAGGCTAA</pre>
 
     </section>
 
@@ -224,7 +223,7 @@ TTAGCCGATCGATCGGCTAGCTAGGCTAA</pre>
                 </tr>
                 <tr>
                     <td><strong>BLAST+</strong></td>
-                    <td>Recherche de séquences (BLASTn)</td>
+                    <td>Recherche de séquences (BLASTn) et détection des gènes d'intérêt (tBLASTn)</td>
                     <td><a href="https://blast.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">blast.ncbi.nlm.nih.gov</a></td>
                 </tr>
                 <tr>
@@ -237,10 +236,33 @@ TTAGCCGATCGATCGGCTAGCTAGGCTAA</pre>
                     <td>Familles de gènes (orthogroupes)</td>
                     <td><a href="https://github.com/davidemms/OrthoFinder" target="_blank" rel="noopener">github.com/davidemms/OrthoFinder</a></td>
                 </tr>
+                <tr>
+                    <td><strong>UniProt</strong></td>
+                    <td>Protéines de référence et fonction des gènes d'intérêt</td>
+                    <td><a href="https://www.uniprot.org" target="_blank" rel="noopener">uniprot.org</a></td>
+                </tr>
+                <tr>
+                    <td><strong>Biopython</strong></td>
+                    <td>Lecture et vérification des fichiers FASTA</td>
+                    <td><a href="https://biopython.org" target="_blank" rel="noopener">biopython.org</a></td>
+                </tr>
+                <tr>
+                    <td><strong>Plotly</strong></td>
+                    <td>Graphiques de la page Comparaison</td>
+                    <td><a href="https://plotly.com/javascript/" target="_blank" rel="noopener">plotly.com</a></td>
+                </tr>
             </tbody>
         </table>
     </div>
 
+</section>
+
+
+<!-- CONTACT -->
+
+<section class="card">
+    <h2>Besoin d'aide ?</h2>
+    <p>Pour toute question, écrivez-nous à <a class="link" href="mailto:contact@tardigen.fr">contact@tardigen.fr</a>.</p>
 </section>
 
 {% endblock %}
