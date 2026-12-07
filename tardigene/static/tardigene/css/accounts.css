@@ -1,0 +1,342 @@
+/* TARDIGEN - ACCOUNTS: LOGIN, SIGNUP, PASSWORD AND MODERATION */
+
+/* Centered card for login / signup pages */
+
+.auth-card {
+    max-width: 520px;
+    margin: 20px auto;
+    padding: 32px;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.auth-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.auth-form label small {
+    font-weight: 400;
+}
+
+.auth-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.auth-form .btn {
+    margin-top: 6px;
+    width: 100%;
+}
+
+.auth-switch {
+    margin: 18px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.message.info {
+    background: #f3edff;
+    color: #5d39a9;
+}
+
+.forgot-link {
+    align-self: flex-end;
+    margin-top: -6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Error and success messages under the fields */
+
+.field-error,
+.field-success {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.field-error {
+    color: #a42c32;
+}
+
+.field-success {
+    color: #177457;
+}
+
+.field-error::before,
+.field-success::before {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    margin-top: 1px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.field-error::before {
+    content: "!";
+    background: #a42c32;
+}
+
+.field-success::before {
+    content: "✓";
+    background: #177457;
+}
+
+.field-hint {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* Password strength bar (weak / medium / strong) */
+
+.password-strength {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.password-strength[hidden] {
+    display: none;
+}
+
+.strength-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+}
+
+.strength-bar span {
+    height: 5px;
+    border-radius: 99px;
+    background: #e8e3ef;
+    transition: background 0.2s;
+}
+
+.strength-label {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.password-strength[data-level="weak"] .strength-bar span:nth-child(1) {
+    background: #a42c32;
+}
+
+.password-strength[data-level="weak"] .strength-label {
+    color: #a42c32;
+}
+
+.password-strength[data-level="medium"] .strength-bar span:nth-child(-n+2) {
+    background: #d9961a;
+}
+
+.password-strength[data-level="medium"] .strength-label {
+    color: #8b5d0b;
+}
+
+.password-strength[data-level="strong"] .strength-bar span {
+    background: #177457;
+}
+
+.password-strength[data-level="strong"] .strength-label {
+    color: #177457;
+}
+
+.password-feedback {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.password-feedback:empty {
+    display: none;
+}
+
+.auth-form input.input-error {
+    border-color: #a42c32;
+}
+
+.auth-form input.input-valid {
+    border-color: #177457;
+}
+
+
+/* Show / hide password button */
+
+.password-field {
+    position: relative;
+    display: block;
+}
+
+.password-field input {
+    width: 100%;
+    padding-right: 46px;
+    box-sizing: border-box;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    background: #f0e9fd;
+    color: #5d39a9;
+}
+
+.password-toggle svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.password-toggle .icon-eye-off,
+.password-toggle.is-visible .icon-eye {
+    display: none;
+}
+
+.password-toggle.is-visible .icon-eye-off {
+    display: block;
+}
+
+/* Moderation page */
+
+.moderation-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.moderation-title h2 {
+    margin: 0;
+}
+
+.pending-count {
+    min-width: 26px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: #fff0cf;
+    color: #8b5d0b;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.moderation-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.moderation-actions .btn {
+    padding: 8px 14px;
+    font-size: 12px;
+}
+
+.btn.btn-approve {
+    background: #dff3e9;
+    border-color: #b8e2cd;
+    color: #177457;
+}
+
+.btn.btn-approve:hover {
+    background: #177457;
+    border-color: #177457;
+    color: #fff;
+}
+
+.btn.btn-reject {
+    background: #fff;
+    border-color: #f1c6c8;
+    color: #a42c32;
+}
+
+.btn.btn-reject:hover {
+    background: #a42c32;
+    border-color: #a42c32;
+    color: #fff;
+}
+
+.btn.btn-role {
+    background: #f0e9fd;
+    border-color: #ddd0f7;
+    color: #5d39a9;
+}
+
+.btn.btn-role:hover {
+    background: #3c276c;
+    border-color: #3c276c;
+    color: #fff;
+}
+
+.role-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.role-badge.admin {
+    background: #3c276c;
+    color: #fff;
+}
+
+.role-badge.moderator {
+    background: #f0e9fd;
+    color: #5d39a9;
+}
+
+.role-badge.contributor {
+    background: #f0edf4;
+    color: #4f4a5e;
+}
+
+@media (max-width: 620px) {
+    .auth-card {
+        padding: 22px 18px;
+    }
+
+    .auth-row {
+        grid-template-columns: 1fr;
+    }
+}
+

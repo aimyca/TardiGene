@@ -1,0 +1,94 @@
+{% extends "tardigene/base.html" %}
+{% load static %}
+
+{% block title %}Créer un compte | TardiGen{% endblock %}
+{% block page_name %}Créer un compte{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/accounts.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<section class="card auth-card">
+
+    <div class="eyebrow">ESPACE CONTRIBUTEUR</div>
+    <h1>Créer un compte</h1>
+
+    <p class="muted">
+        Un compte permet d'importer des données dans TardiGen.
+        Chaque demande est vérifiée par un modérateur avant d'être activée.
+    </p>
+
+    <form method="post" class="auth-form" novalidate data-password-check="{% url 'check_password' %}">
+        {% csrf_token %}
+
+        <div class="auth-row">
+            <label for="signup-first-name">
+                Prénom *
+                <input type="text" id="signup-first-name" name="first_name"
+                       value="{{ form.first_name.value|default:'' }}" autocomplete="given-name" required>
+                {% for error in form.first_name.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+            </label>
+
+            <label for="signup-last-name">
+                Nom *
+                <input type="text" id="signup-last-name" name="last_name"
+                       value="{{ form.last_name.value|default:'' }}" autocomplete="family-name" required>
+                {% for error in form.last_name.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+            </label>
+        </div>
+
+        <label for="signup-email">
+            Adresse e-mail *
+            <input type="email" id="signup-email" name="email"
+                   value="{{ form.email.value|default:'' }}" placeholder="nom@institution.fr"
+                   autocomplete="email" required>
+            {% for error in form.email.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+        </label>
+
+        <label for="signup-password1">
+            Mot de passe *
+            <span class="password-field">
+                <input type="password" id="signup-password1" name="password1" autocomplete="new-password" required>
+                <button type="button" class="password-toggle" data-target="signup-password1"
+                        aria-label="Afficher le mot de passe" title="Afficher le mot de passe">
+                    <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                </button>
+            </span>
+            <div class="password-strength" id="password-strength" hidden>
+                <div class="strength-bar"><span></span><span></span><span></span></div>
+                <span class="strength-label" id="strength-label"></span>
+            </div>
+            <div class="password-feedback" id="password1-feedback" aria-live="polite">{% for error in form.password1.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        </label>
+
+        <label for="signup-password2">
+            Confirmation du mot de passe *
+            <span class="password-field">
+                <input type="password" id="signup-password2" name="password2" autocomplete="new-password" required>
+                <button type="button" class="password-toggle" data-target="signup-password2"
+                        aria-label="Afficher le mot de passe" title="Afficher le mot de passe">
+                    <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                </button>
+            </span>
+            <div class="password-feedback" id="password2-feedback" aria-live="polite">{% for error in form.password2.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+        </label>
+
+        <button type="submit" class="btn">Envoyer ma demande</button>
+    </form>
+
+    <p class="auth-switch">
+        Déjà un compte ?
+        <a href="{% url 'login' %}" class="link">Se connecter</a>
+    </p>
+
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'tardigene/js/accounts.js' %}"></script>
+{% endblock %}

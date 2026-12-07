@@ -1,0 +1,148 @@
+{% extends "tardigene/base.html" %}
+{% load static %}
+
+{% block title %}Modération des comptes | TardiGen{% endblock %}
+{% block page_name %}Modération{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/accounts.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="intro">
+    <div>
+        <div class="eyebrow">ESPACE MODÉRATEUR</div>
+        <h1>Validation des comptes</h1>
+        <p>
+            Validez ou refusez les demandes de création de compte.
+            Un compte validé peut se connecter et importer des données.
+        </p>
+    </div>
+</div>
+
+
+<!-- DEMANDES EN ATTENTE -->
+
+<section class="card">
+
+    <div class="moderation-title">
+        <h2>Demandes en attente</h2>
+        <span class="pending-count">{{ pending|length }}</span>
+    </div>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date de la demande</th>
+                    <th>Nom</th>
+                    <th>Adresse e-mail</th>
+                    <th>Décision</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for account in pending %}
+                    <tr>
+                        <td>{{ account.date_joined|date:"d/m/Y H:i" }}</td>
+                        <td><strong>{{ account.first_name }} {{ account.last_name }}</strong></td>
+                        <td>{{ account.email }}</td>
+                        <td>
+                            <form method="post" class="moderation-actions">
+                                {% csrf_token %}
+                                <input type="hidden" name="user_id" value="{{ account.pk }}">
+                                <button type="submit" name="action" value="approve" class="btn btn-approve">
+                                    Valider
+                                </button>
+                                <button type="submit" name="action" value="reject" class="btn btn-reject"
+                                        onclick="return confirm('Refuser et supprimer cette demande ?');">
+                                    Refuser
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4">Aucune demande en attente.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+
+
+<!-- COMPTES ACTIFS -->
+
+<section class="card">
+
+    <h2>Comptes actifs</h2>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Inscription</th>
+                    <th>Nom</th>
+                    <th>Adresse e-mail</th>
+                    <th>Rôle</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for account in active %}
+                    <tr>
+                        <td>{{ account.date_joined|date:"d/m/Y" }}</td>
+                        <td>{{ account.first_name }} {{ account.last_name }}</td>
+                        <td>{{ account.email|default:account.username }}</td>
+                        <td>
+                            {% if account.is_superuser %}
+                                <span class="role-badge admin">Administrateur</span>
+                            {% elif account.groups.all %}
+                                <span class="role-badge moderator">Modérateur</span>
+                            {% else %}
+                                <span class="role-badge contributor">Contributeur</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if account == request.user %}
+                                <span class="muted">Vous</span>
+                            {% elif account.is_superuser %}
+                                <span class="muted">—</span>
+                            {% else %}
+                                <form method="post" class="moderation-actions">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="user_id" value="{{ account.pk }}">
+
+                                    {% if account.groups.all %}
+                                        <button type="submit" name="action" value="remove_moderator" class="btn btn-role"
+                                                onclick="return confirm('Retirer le rôle de modérateur à {{ account.get_full_name|default:account.username|escapejs }} ?');">
+                                            Retirer modérateur
+                                        </button>
+                                    {% else %}
+                                        <button type="submit" name="action" value="make_moderator" class="btn btn-role"
+                                                onclick="return confirm('Nommer {{ account.get_full_name|default:account.username|escapejs }} modérateur ?');">
+                                            Nommer modérateur
+                                        </button>
+                                    {% endif %}
+
+                                    <button type="submit" name="action" value="delete" class="btn btn-reject"
+                                            onclick="return confirm('Supprimer définitivement le compte de {{ account.get_full_name|default:account.username|escapejs }} ?');">
+                                        Supprimer
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

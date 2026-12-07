@@ -1,0 +1,34 @@
+{% extends "tardigene/base.html" %}
+{% load static %}
+
+{% block title %}Demande envoyée | TardiGen{% endblock %}
+{% block page_name %}Créer un compte{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/accounts.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<section class="card auth-card">
+
+    <div class="eyebrow">DEMANDE ENVOYÉE</div>
+    <h1>Merci {{ new_user.first_name }} !</h1>
+
+    <div class="message success">
+        Votre demande de compte pour <strong>{{ new_user.email }}</strong> a bien été enregistrée.
+    </div>
+
+    <p>
+        Un modérateur de TardiGen doit maintenant la valider.
+        Vous pourrez vous connecter dès que votre compte sera activé.
+    </p>
+
+    <div class="actions">
+        <a href="{% url 'home' %}" class="btn secondary">Retour à l'accueil</a>
+        <a href="{% url 'login' %}" class="btn">Aller à la connexion</a>
+    </div>
+
+</section>
+
+{% endblock %}
