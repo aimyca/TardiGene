@@ -218,13 +218,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             newSpeciesName.required = isNew;
 
-            const taxonomy = document.getElementById(
-                "new-species-taxonomy"
-            );
-
-            if (taxonomy) {
-                taxonomy.required = isNew;
-            }
 
             speciesCheckRequest++;
             ncbiCheckRequest++;
@@ -233,6 +226,27 @@ document.addEventListener("DOMContentLoaded", function () {
             clearFieldMessage(ncbiMessage);
             clearImportMessage();
         }
+
+        /* Taxonomy: join the optional rank fields into one value,
+           e.g. "Tardigrada · Eutardigrada · Parachela" */
+        const taxonomyRanks = document.querySelectorAll(".taxonomy-rank");
+        const taxonomyValue = document.getElementById("new-species-taxonomy");
+
+        function updateTaxonomy() {
+            if (!taxonomyValue) {
+                return;
+            }
+
+            taxonomyValue.value = Array.from(taxonomyRanks)
+                .map(field => field.value.trim())
+                .filter(Boolean)
+                .join(" · ");
+        }
+
+        taxonomyRanks.forEach(field => {
+            field.addEventListener("input", updateTaxonomy);
+        });
+
 
         speciesModeRadios.forEach(radio => {
             radio.addEventListener(

@@ -154,6 +154,11 @@
                     disabled
                 >
 
+                <small class="import-hint">
+                    Espèce pas encore décrite ? Indiquez le genre suivi de « sp. »
+                    (ex. <em>Hypsibius</em> sp.).
+                </small>
+
                 <small
                     id="species-check-message"
                     role="status"
@@ -164,7 +169,9 @@
             </label>
 
             <label for="assembly-accession">
-                
+                Numéro d'accession de l'assemblage
+                (facultatif)
+
             <input
                 type="text"
                 id="assembly-accession"
@@ -184,17 +191,46 @@
 
             </label>
 
-            <label for="new-species-taxonomy">
-                Taxonomie *
+            <!-- TAXONOMY: optional, one field per rank -->
 
-                <input
-                    type="text"
-                    id="new-species-taxonomy"
-                    name="new_species_taxonomy"
-                    placeholder="Classification taxonomique"
-                    disabled
-                >
-            </label>
+            <fieldset class="taxonomy-fields wide">
+                <legend>Taxonomie (facultative)</legend>
+
+                <div class="taxonomy-grid">
+                    <label for="taxonomy-phylum">
+                        Embranchement
+                        <input type="text" id="taxonomy-phylum" class="taxonomy-rank"
+                               placeholder="Ex. Tardigrada" autocomplete="off" disabled>
+                    </label>
+
+                    <label for="taxonomy-class">
+                        Classe
+                        <input type="text" id="taxonomy-class" class="taxonomy-rank"
+                               placeholder="Ex. Eutardigrada" autocomplete="off" disabled>
+                    </label>
+
+                    <label for="taxonomy-order">
+                        Ordre
+                        <input type="text" id="taxonomy-order" class="taxonomy-rank"
+                               placeholder="Ex. Parachela" autocomplete="off" disabled>
+                    </label>
+
+                    <label for="taxonomy-family">
+                        Famille
+                        <input type="text" id="taxonomy-family" class="taxonomy-rank"
+                               placeholder="Ex. Hypsibiidae" autocomplete="off" disabled>
+                    </label>
+
+                    <label for="taxonomy-genus">
+                        Genre
+                        <input type="text" id="taxonomy-genus" class="taxonomy-rank"
+                               placeholder="Ex. Hypsibius" autocomplete="off" disabled>
+                    </label>
+                </div>
+
+                <!-- Full taxonomy sent to the server, e.g. "Tardigrada · Eutardigrada · Parachela" -->
+                <input type="hidden" id="new-species-taxonomy" name="new_species_taxonomy" disabled>
+            </fieldset>
 
             <label for="new-species-description" class="wide">
                 Description de l'espèce (facultative)
@@ -209,7 +245,6 @@
             </label>
 
         </div>
-
 
         <!-- IMPORTATION DU FICHIER -->
 
@@ -300,6 +335,8 @@
                     id="contributor-name"
                     name="contributor_name"
                     placeholder="Prénom et nom"
+                    value="{{ user.get_full_name }}"
+                    autocomplete="name"
                     required
                 >
             </label>
@@ -312,6 +349,8 @@
                     id="contributor-email"
                     name="contributor_email"
                     placeholder="nom@institution.fr"
+                    value="{{ user.email }}"
+                    autocomplete="email"
                     required
                 >
             </label>

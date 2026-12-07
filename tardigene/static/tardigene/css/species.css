@@ -85,8 +85,16 @@
     object-fit: contain;
 }
 
-/* PAGE FICHE ESPECE : tableau */
 
 .species-detail-page .gene-columns > div {
     min-width: 0;
+}
+
+
+/* Selected species in the list */
+
+.species-item.selected {
+    background: #f4effc;
+    border-color: #ae8cec;
+    font-weight: 600;
 }
