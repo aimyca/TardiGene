@@ -18,3 +18,9 @@ venv_tardigene_py312/
 # Fichiers temporaires Python
 __pycache__/
 *.pyc
+
+# Bases BLAST (régénérables avec : python manage.py build_blast_db)
+data/blast_db/
+
+# Sauvegardes locales de la base
+db_backup*.sqlite3
