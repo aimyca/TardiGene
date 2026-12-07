@@ -347,3 +347,90 @@
     font-weight: 400;
     color: var(--muted);
 }
+
+/* ----------------------------------------------------------
+   STUDIED GENES (OPTIONAL, ONE ROW PER GENE)
+   ---------------------------------------------------------- */
+
+.studied-genes {
+    margin: 0 0 18px;
+    padding: 14px 16px 16px;
+    border: 1px solid #e3ddec;
+    border-radius: 12px;
+}
+
+.studied-genes legend {
+    padding: 0 6px;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+#import-form .studied-genes .import-hint {
+    margin: 0 0 12px;
+}
+
+.studied-genes-list {
+    display: grid;
+    gap: 10px;
+}
+
+.studied-gene-row {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+    padding: 12px;
+    background: #fbf9fe;
+    border: 1px solid #ece6f6;
+    border-radius: 10px;
+}
+
+#import-form .studied-gene-row label {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.studied-gene-row input[aria-invalid="true"] {
+    border-color: #a42c32;
+    background: #fff8f8;
+}
+
+.studied-genes-empty {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 12px;
+    font-style: italic;
+}
+
+.studied-genes-empty[hidden] {
+    display: none;
+}
+
+#add-studied-gene {
+    margin-top: 12px;
+    font-size: 12px;
+    padding: 8px 14px;
+}
+
+.studied-gene-remove {
+    font-size: 12px;
+    padding: 9px 12px;
+}
+
+.studied-gene-remove:hover,
+#add-studied-gene:hover:not(:disabled) {
+    background: #f0e9fd;
+}
+
+@media (max-width: 900px) {
+    .studied-gene-row {
+        grid-template-columns: 1fr;
+    }
+
+    .studied-gene-remove {
+        justify-self: start;
+    }
+}

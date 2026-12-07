@@ -7,7 +7,10 @@ OrthoFinder_source/
 *fa 
 *fasta 
 *faa 
-*fna 
+*fna
+
+# Reference proteins of the genes of interest (small, shared through git)
+!tardigene/genes_of_interest/reference_proteins.fasta
 
 # Environnements virtuels Python
 .venv/
@@ -21,6 +24,13 @@ __pycache__/
 
 # Bases BLAST (régénérables avec : python manage.py build_blast_db)
 data/blast_db/
+
+# Genes of interest detection results (regenerable with: python manage.py detect_genes_of_interest)
+data/genes_of_interest_detection.json
+data/genes_of_interest_detection.json.tmp
+
+# Metadata written next to downloaded genomes (data/<Species>/<Accession>/metadata.json)
+data/*/*/metadata.json
 
 # Sauvegardes locales de la base
 db_backup*.sqlite3

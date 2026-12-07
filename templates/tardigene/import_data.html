@@ -372,6 +372,86 @@
         </div>
 
 
+        <!-- GÈNES ÉTUDIÉS (FACULTATIF)
+             Field names follow the Django formset convention (prefix "studied_genes"),
+             so the back-end can read them with
+             formset_factory(StudiedGeneForm)(request.POST, prefix="studied_genes"):
+               studied_genes-TOTAL_FORMS        number of rows sent
+               studied_genes-<i>-gene_name      gene name (required in a filled row)
+               studied_genes-<i>-observed_role  observed role (required in a filled row)
+               studied_genes-<i>-reference      DOI or PMID (optional)
+             <i> = 0, 1, 2... (renumbered by import_data.js after each removal). -->
+
+        <fieldset class="studied-genes" id="studied-genes">
+            <legend>Gènes étudiés (facultatif)</legend>
+
+            <small class="import-hint">
+                Indiquez les gènes étudiés dans ces données, le rôle observé
+                et, si possible, la publication correspondante (DOI ou PMID).
+            </small>
+
+            <input type="hidden" name="studied_genes-TOTAL_FORMS" id="id_studied_genes-TOTAL_FORMS" value="0">
+            <input type="hidden" name="studied_genes-INITIAL_FORMS" id="id_studied_genes-INITIAL_FORMS" value="0">
+            <input type="hidden" name="studied_genes-MIN_NUM_FORMS" id="id_studied_genes-MIN_NUM_FORMS" value="0">
+            <input type="hidden" name="studied_genes-MAX_NUM_FORMS" id="id_studied_genes-MAX_NUM_FORMS" value="20">
+
+            <div id="studied-genes-list" class="studied-genes-list" aria-live="polite"></div>
+
+            <p id="studied-genes-empty" class="studied-genes-empty">
+                Aucun gène ajouté.
+            </p>
+
+            <button type="button" id="add-studied-gene" class="btn secondary">
+                + Ajouter un gène
+            </button>
+
+            <!-- One row, cloned by import_data.js (__prefix__ is replaced by the row index) -->
+            <template id="studied-gene-template">
+                <div class="studied-gene-row">
+                    <label for="id_studied_genes-__prefix__-gene_name">
+                        Nom du gène
+                        <input
+                            type="text"
+                            id="id_studied_genes-__prefix__-gene_name"
+                            name="studied_genes-__prefix__-gene_name"
+                            maxlength="100"
+                            placeholder="Ex. Dsup"
+                            autocomplete="off"
+                        >
+                    </label>
+
+                    <label for="id_studied_genes-__prefix__-observed_role">
+                        Rôle observé
+                        <input
+                            type="text"
+                            id="id_studied_genes-__prefix__-observed_role"
+                            name="studied_genes-__prefix__-observed_role"
+                            maxlength="500"
+                            placeholder="Ex. protection de l'ADN contre les radiations"
+                            autocomplete="off"
+                        >
+                    </label>
+
+                    <label for="id_studied_genes-__prefix__-reference">
+                        Référence (facultative)
+                        <input
+                            type="text"
+                            id="id_studied_genes-__prefix__-reference"
+                            name="studied_genes-__prefix__-reference"
+                            maxlength="200"
+                            placeholder="DOI ou PMID"
+                            autocomplete="off"
+                        >
+                    </label>
+
+                    <button type="button" class="btn secondary studied-gene-remove">
+                        Retirer
+                    </button>
+                </div>
+            </template>
+        </fieldset>
+
+
         <!-- DROITS DE PARTAGE -->
 
         <label class="rights">

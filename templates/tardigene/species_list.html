@@ -83,9 +83,15 @@
             <h2>Références scientifiques</h2>
             <p>{{ selected_species.references }}</p>
 
-            <a href="{% url 'comparison' %}" class="btn">
-                Comparer avec les autres espèces
-            </a>
+            <div class="actions">
+                <a href="{% url 'species_detail' %}?species={{ selected_species.scientific_name|urlencode }}" class="btn">
+                    Voir la fiche complète →
+                </a>
+
+                <a href="{% url 'comparison' %}" class="btn secondary">
+                    Comparer avec les autres espèces
+                </a>
+            </div>
 
         {% else %}
             <p>Sélectionnez une espèce pour consulter sa fiche.</p>

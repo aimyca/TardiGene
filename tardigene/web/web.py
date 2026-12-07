@@ -7,7 +7,9 @@ import os
 import json
 import requests
 
-from .ncbi import _inspect_ncbi
+from .ensembl import search_ensembl
+from .ncbi import _inspect_ncbi, search_ncbi
+from .ngdc import search_ngdc
 from .config import *
 
 

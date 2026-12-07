@@ -4,13 +4,16 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from django.shortcuts import render, get_object_or_404
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_GET
 from django.db.models import Q
 
 from .models import Record, Gene, Assembly
 from .comparison import CRITERIA, to_mb
 from .bioinformatics import analysis
+from .genes_of_interest.results import (
+    catalogue_with_detection, load_detection_results, species_report,
+)
 from django.core.paginator import Paginator
 
 from django.contrib.auth.decorators import login_required
@@ -50,8 +53,38 @@ def species_list(request):
 
 
 # Détails d'une espèce
+# Species shown when no ?species= is given (same as the template's placeholder text)
+DEFAULT_DETAIL_SPECIES = "Hypsibius exemplaris"
+
+
 def species_detail(request):
-    return render(request, "tardigene/species_detail.html")
+    species_name = request.GET.get("species", "").strip()
+    context = {}
+
+    if species_name:
+        # scientific_name is not unique in the model: take the first record
+        species = Record.objects.filter(scientific_name=species_name).order_by("pk").first()
+        if species is None:
+            raise Http404("Espèce inconnue")
+        assemblies = list(species.assemblies.order_by("id"))
+        for item in assemblies:
+            item.genome_size_mb = to_mb(item.genome_size)
+        context.update({
+            "species": species,
+            "assemblies": assemblies,
+            "assembly": assemblies[0] if assemblies else None,
+        })
+    else:
+        species_name = DEFAULT_DETAIL_SPECIES
+
+    results = load_detection_results()
+    context.update({
+        "species_name": species_name,
+        "goi_detection_available": results is not None,
+        "goi_rows": species_report(results, species_name),
+        "goi_thresholds": results["thresholds"] if results else None,
+    })
+    return render(request, "tardigene/species_detail.html", context)
 
 
 # Liste des gènes
@@ -73,11 +106,21 @@ def gene_list(request):
     # 50 gènes par page
     page = Paginator(genes, 50).get_page(request.GET.get("page"))
 
+    # Genes of interest: only on the first page, without search
+    show_goi = not q and page.number == 1
+    goi_results = load_detection_results() if show_goi else None
+
     # Envoyer les données au template HTML
     return render(request, "tardigene/gene_list.html", {
         "genes": page,
         "page": page,
         "q": q,
+        "show_genes_of_interest": show_goi,
+        "goi_detection_available": goi_results is not None,
+        "goi_rows": catalogue_with_detection(goi_results) if show_goi else [],
+        "goi_thresholds": goi_results["thresholds"] if goi_results else None,
+        # Species with a detail page (a BLAST database name may not be in the catalogue)
+        "known_species": set(Record.objects.values_list("scientific_name", flat=True)) if show_goi else set(),
     })
 
 # Détails d'un gène

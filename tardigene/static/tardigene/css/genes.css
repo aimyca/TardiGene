@@ -165,3 +165,80 @@ dt {
     border-color: #6b47be;
     color: #fff;
 }
+
+/* GENES D'INTERET (liste des genes et fiche espece) */
+
+.goi-card {
+    margin-bottom: 16px;
+}
+
+.goi-card h2 {
+    margin-top: 4px;
+}
+
+.goi-type {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.goi-table .goi-role {
+    min-width: 260px;
+    max-width: 420px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.goi-found {
+    color: #177457;
+    font-weight: 600;
+}
+
+.goi-missing {
+    color: var(--muted);
+    font-style: italic;
+}
+
+/* Role from UniProt: first sentence, then "Lire la suite" (details/summary, no reload) */
+
+.goi-more {
+    margin-top: 4px;
+}
+
+.goi-more summary {
+    cursor: pointer;
+    color: var(--purple);
+    font-size: 11px;
+    font-weight: 600;
+    list-style: none;
+}
+
+.goi-more summary::-webkit-details-marker {
+    display: none;
+}
+
+.goi-more summary:hover,
+.goi-more summary:focus-visible {
+    text-decoration: underline;
+}
+
+.goi-more .goi-more-close,
+.goi-more[open] .goi-more-open {
+    display: none;
+}
+
+.goi-more[open] .goi-more-close {
+    display: inline;
+}
+
+.goi-more[open] summary {
+    margin-bottom: 4px;
+}
+
+.goi-source {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 11px;
+}

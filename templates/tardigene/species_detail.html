@@ -15,7 +15,7 @@
 <!-- RETOUR AU CATALOGUE -->
 
 <div class="backline">
-    <a href="{% url 'species_list' %}" class="btn secondary">
+    <a href="{% url 'species_list' %}{% if species %}?species={{ species.scientific_name|urlencode }}{% endif %}" class="btn secondary">
         ← Retour aux espèces
     </a>
     <span>Catalogue scientifique / Espèces / Fiche détaillée</span>
@@ -132,6 +132,77 @@
                     </tbody>
                 </table>
             </div>
+        </section>
+
+        <!-- GÈNES D'INTÉRÊT (détection tblastn) -->
+        <section class="card goi-card">
+            <h2>Gènes d'intérêt</h2>
+
+            {% if goi_detection_available %}
+                <div class="table-scroll">
+                    <table class="goi-table">
+                        <thead>
+                            <tr>
+                                <th>Gène ou famille</th>
+                                <th>Résultat</th>
+                                <th>E-value</th>
+                                <th>Identité</th>
+                                <th>Couverture</th>
+                                <th>Meilleur homologue</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for row in goi_rows %}
+                            <tr>
+                                <td>
+                                    <strong>{{ row.gene.name }}</strong>
+                                    <small class="goi-type">{{ row.gene.kind }}</small>
+                                </td>
+
+                                {% if row.status == "found" %}
+                                    <td><span class="goi-found">✓ Trouvé</span>{% if row.loci > 1 %} <small class="muted">({{ row.loci }} loci)</small>{% endif %}</td>
+                                    <td>{{ row.hit.evalue|stringformat:".1e" }}</td>
+                                    <td>{{ row.hit.identity|floatformat:1 }} %</td>
+                                    <td>{{ row.hit.coverage|floatformat:0 }} %</td>
+                                    <td>
+                                        <small>
+                                            {{ row.hit.reference_name }} →
+                                            {% if row.hit.contig_url %}
+                                                <a href="{{ row.hit.contig_url }}" class="link" target="_blank" rel="noopener">{{ row.hit.contig }}</a>{% else %}{{ row.hit.contig }}{% endif %}:{{ row.hit.start }}-{{ row.hit.end }} ({{ row.hit.strand }})
+                                        </small>
+                                    </td>
+                                {% elif row.status == "not_found" %}
+                                    <td colspan="5"><span class="goi-missing">Non détecté</span></td>
+                                {% elif row.status == "no_reference" %}
+                                    <td colspan="5"><span class="muted">Pas de séquence de référence</span></td>
+                                {% else %}
+                                    <td colspan="5"><span class="muted">Pas de base BLAST pour cette espèce</span></td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="note">
+                    Détection par tblastn
+                    (e-value ≤ {{ goi_thresholds.evalue|stringformat:".0e" }},
+                    couverture ≥ {{ goi_thresholds.min_coverage|floatformat:0 }} %,
+                    identité ≥ {{ goi_thresholds.min_identity|floatformat:0 }} %).
+                    Non détecté signifie qu'aucun homologue n'a été trouvé par tblastn avec ces seuils ;
+                    le gène peut exister sous une forme trop divergente
+                    (c'est le cas de Dsup chez <em>H. exemplaris</em>).
+                </p>
+            {% else %}
+                <p class="note">
+                    La détection des gènes d'intérêt n'a pas encore été lancée.
+                    Exécutez <code>python manage.py detect_genes_of_interest</code>
+                    pour rechercher ces gènes dans les génomes de TardiGen.
+                </p>
+            {% endif %}
+
+            <a href="{% url 'gene_list' %}" class="link">Voir le catalogue des gènes d'intérêt →</a>
         </section>
 
     </div>

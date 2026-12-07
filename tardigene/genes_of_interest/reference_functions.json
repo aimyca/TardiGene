@@ -1,0 +1,17 @@
+{
+  "source": "UniProt",
+  "genes": {
+    "dsup": {
+      "accession": "P0DOW4",
+      "function": "Unique chromatin-associating protein that contributes to the organism's exceptional tolerance to harsh environmental stresses (PubMed:27649274, PubMed:31571581). Binds with a higher affinity to nucleosomes than to free DNA (PubMed:31571581). Protects chromatin from damage caused by hydroxyl radical-mediated cleavage induced by X-rays or treatment with hydrogen peroxide (PubMed:27649274, PubMed:31571581). Suppresses X-ray-induced DNA damage that includes single-strand breaks (SSBs) as well as more hazardous double-strand breaks (DSBs), and improves radiotolerance (PubMed:27649274). Also shields DNA against reactive oxygen species (ROS) (PubMed:27649274)"
+    },
+    "cahs": {
+      "accession": "J7M799",
+      "function": "CAHS proteins are cytosolic heat soluble proteins that seem to contribute to the anhydrobiosis in tardigrades, but their specific mechanisms are yet to be identified (PubMed:22937162, PubMed:33545053). It is possible that protection during anhydrobiosis might occur via the stabilization of vitrifying small molecules such as sugars, but not via the direct glass transition of CAHS proteins themselves (Probable)"
+    },
+    "sahs": {
+      "accession": "J7MFT5",
+      "function": "Secreted heat soluble protein acting as a molecular shield in water-deficient condition (PubMed:22937162). Tardigrade-specific intrinsically disordered proteins (TDPs) are essential for desiccation tolerance by forming non-crystalline amorphous solids upon desiccation, and this vitrified state mirrors their protective capabilities (By similarity)"
+    }
+  }
+}

@@ -6,6 +6,7 @@ import re
 import requests
 
 from urllib.parse import quote, urljoin
+from .common import _normalize_assembly, _request_json
 from .config import *
 
 def search_ensembl(species=""):

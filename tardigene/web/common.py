@@ -2,7 +2,15 @@
 Commons for web utilities 
 """
 
+import os
+import re
+import tempfile
+import time
+from urllib.parse import urlparse
+
 import requests
+
+from tardigene.utils import is_allowed_url, is_valid_gzip
 from .config import *
 
 def _request_json(url, params=None):
@@ -151,7 +159,7 @@ def _download_file(url, local_path):
                 and size_now != expected_total
             ):
                 raise IOError(
-                    f"Taille incomplète ({size_now/2*20}/{expected_total/2**20})"
+                    f"Taille incomplète ({size_now/2**20}/{expected_total/2**20})"
                 )
 
             if not is_valid_gzip(temporary.name):
@@ -175,8 +183,8 @@ def _download_file(url, local_path):
             print("Interruption :", error)
 
             size_after = (
-                os.path.getsize(temporary)
-                if os.path.exists(temporary)
+                os.path.getsize(temporary.name)
+                if os.path.exists(temporary.name)
                 else 0
             )
 

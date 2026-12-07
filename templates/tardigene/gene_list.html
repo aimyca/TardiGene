@@ -1,6 +1,7 @@
 
 {% extends "tardigene/base.html" %}
 {% load static %}
+{% load genes_of_interest_tags %}
 
 {% block title %}Gènes et fonctions | TardiGen{% endblock %}
 {% block page_name %}Gènes et fonctions{% endblock %}
@@ -26,6 +27,108 @@
         </p>
     </div>
 </div>
+
+<!-- GÈNES D'INTÉRÊT (page 1, sans recherche) -->
+{% if show_genes_of_interest %}
+<section class="card goi-card">
+
+    <div class="eyebrow">TOLÉRANCE AUX STRESS</div>
+    <h2>Gènes d'intérêt chez les tardigrades</h2>
+
+    <div class="table-scroll">
+        <table class="goi-table">
+            <thead>
+                <tr>
+                    <th>Gène ou famille</th>
+                    <th>Espèce documentée</th>
+                    <th>Rôle étudié</th>
+                    <th>Détecté chez</th>
+                    <th>Publications</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in goi_rows %}
+                <tr>
+                    <td>
+                        <strong>{{ row.gene.name }}</strong>
+                        <small class="goi-type">{{ row.gene.kind }}</small>
+                    </td>
+
+                    <td>
+                        {% for name in row.gene.documented_species %}
+                            <em>{{ name }}</em>{% if not forloop.last %} · {% endif %}
+                        {% endfor %}
+                    </td>
+
+                    <td class="goi-role">
+                        {% if row.function %}
+                            <span lang="en">{{ row.function.first_sentence|pubmed_links }}</span>
+
+                            {% if row.function.rest %}
+                                <details class="goi-more">
+                                    <summary>
+                                        <span class="goi-more-open">Lire la suite</span>
+                                        <span class="goi-more-close">Réduire</span>
+                                    </summary>
+                                    <span lang="en">{{ row.function.rest|pubmed_links }}</span>
+                                </details>
+                            {% endif %}
+
+                            <small class="goi-source">
+                                Source : <a href="{{ row.function.url }}" class="link" target="_blank" rel="noopener">UniProt ({{ row.function.accession }}) ↗</a>
+                            </small>
+                        {% else %}
+                            <span class="goi-missing">Non documenté</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if not row.gene.has_reference %}
+                            <span class="muted">Pas de séquence de référence</span>
+                        {% elif row.detected_in is None %}
+                            <span class="muted">—</span>
+                        {% else %}
+                            {% for name in row.detected_in %}
+                                {% if name in known_species %}
+                                    <a href="{% url 'species_detail' %}?species={{ name|urlencode }}" class="link goi-found"><em>{{ name }}</em></a>{% else %}<span class="goi-found"><em>{{ name }}</em></span>{% endif %}{% if not forloop.last %}<br>{% endif %}
+                            {% empty %}
+                                <span class="goi-missing">Non détecté</span>
+                            {% endfor %}
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <a href="{{ row.gene.pubmed_url }}" class="link" target="_blank" rel="noopener">
+                            Publications ↗
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if goi_detection_available %}
+        <p class="note">
+            Détection par tblastn dans les génomes de TardiGen
+            (e-value ≤ {{ goi_thresholds.evalue|stringformat:".0e" }},
+            couverture ≥ {{ goi_thresholds.min_coverage|floatformat:0 }} %,
+            identité ≥ {{ goi_thresholds.min_identity|floatformat:0 }} %).
+            Non détecté signifie qu'aucun homologue n'a été trouvé par tblastn avec ces seuils ;
+            le gène peut exister sous une forme trop divergente
+            (c'est le cas de Dsup chez <em>H. exemplaris</em>).
+        </p>
+    {% else %}
+        <p class="note">
+            La détection des gènes d'intérêt n'a pas encore été lancée.
+            Exécutez <code>python manage.py detect_genes_of_interest</code>
+            pour rechercher ces gènes dans les génomes de TardiGen.
+        </p>
+    {% endif %}
+
+</section>
+{% endif %}
 
 <!-- CATALOGUE DES GÈNES -->
 <section class="card">
