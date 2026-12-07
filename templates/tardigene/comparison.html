@@ -143,6 +143,9 @@
 <script src="{% static 'tardigene/js/comparaison.js' %}"></script>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="{% static 'tardigene/js/comparison_criteria.js' %}"></script>
+{{ ortho_data|json_script:"ortho-data" }}
+<script src="{% static 'tardigene/js/orthogroups.js' %}"></script>
+
 {% endblock %}
 
 {% endblock %}

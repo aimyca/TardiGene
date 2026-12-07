@@ -6,7 +6,8 @@ from urllib.request import Request, urlopen
 from django.shortcuts import render, get_object_or_404
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
-from django.db.models import Q
+from django.db.models import Q, Count
+from django.db.utils import OperationalError
 
 from .models import Record, Gene, Assembly
 from .comparison import CRITERIA, to_mb
@@ -88,6 +89,30 @@ def gene_detail(request, gene_id):
         "gene": gene,
     })
 
+
+# Résultats OrthoFinder (familles de gènes)
+def orthogroup_data():
+
+    try:
+        from .models import OrthogroupMember
+        counts = list(
+            OrthogroupMember.objects
+            .values("orthogroup_id", "species__scientific_name")
+            .annotate(n=Count("id"))
+        )
+    except (ImportError, OperationalError):
+        # Tables pas encore créées : la section reste vide
+        return {"species": [], "rows": []}
+
+    species = sorted({c["species__scientific_name"] for c in counts})
+    position = {s: i for i, s in enumerate(species)}
+    table = {}
+    for c in counts:
+        row = table.setdefault(c["orthogroup_id"], [0] * len(species))
+        row[position[c["species__scientific_name"]]] = c["n"]
+
+    return {"species": species, "rows": sorted(table.items())}
+
 # Comparaison des espèces
 
 def comparison(request):
@@ -133,6 +158,7 @@ def comparison(request):
         "species_data": species_data,
         "assembly_data": assembly_data,
         "criteria": CRITERIA,
+        "ortho_data": orthogroup_data(),
     })
 
 

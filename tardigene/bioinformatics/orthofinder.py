@@ -28,6 +28,7 @@ GFF_PATTERNS = ("*.gff.gz", "*.gff3.gz", "*.gff", "*.gff3")
 # 1. Préparation des protéomes à partir de data/
 # ---------------------------------------------------------------------------
 
+
 def _open(path):
     """Ouvre un fichier texte, compressé (.gz) ou non."""
     path = Path(path)
