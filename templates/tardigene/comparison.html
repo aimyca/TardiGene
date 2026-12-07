@@ -56,6 +56,8 @@
         </button>
     </div>
 
+    <div id="export-message" class="message" role="status" aria-live="polite" hidden></div>
+
     <p class="muted" id="selection-count"
        aria-live="polite"></p>
 </section>
@@ -139,10 +141,11 @@
 
 </section>
 
-{% block extra_js %}
-<script src="{% static 'tardigene/js/comparaison.js' %}"></script>
-<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-<script src="{% static 'tardigene/js/comparison_criteria.js' %}"></script>
 {% endblock %}
 
+{% block extra_js %}
+<script src="{% static 'tardigene/js/comparaison.js' %}"></script>
+<!-- Local copy of Plotly (MIT license: js/vendor/plotly-2.35.2.LICENSE.txt): the page works without Internet -->
+<script src="{% static 'tardigene/js/vendor/plotly-2.35.2.min.js' %}"></script>
+<script src="{% static 'tardigene/js/comparison_criteria.js' %}"></script>
 {% endblock %}

@@ -200,7 +200,7 @@
                                 <td>{% if hit.evalue == 0 %}&lt; 1e-180{% else %}{{ hit.evalue|stringformat:".2e" }}{% endif %}</td>
                                 <td>{{ hit.bitscore|floatformat:1 }}</td>
                                 <td>{{ hit.sstart }} – {{ hit.send }}</td>
-                                <td>{{ hit.sstrand }}</td>
+                                <td>{{ hit.strand_label }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

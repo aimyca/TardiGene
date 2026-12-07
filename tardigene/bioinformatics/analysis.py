@@ -24,6 +24,7 @@ from Bio import SeqIO
 from django.conf import settings
 
 from .blast import BLAST_TASKS, run_blast_multiple
+from .fasta_utils import DNA_ALPHABET
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024   # 10 Mo par fichier envoyé
 MAX_MAFFT_SEQUENCES = 200
@@ -66,6 +67,32 @@ def list_blast_databases():
 # BLASTn
 # ---------------------------------------------------------------------------
 
+# Amino acid letters (20 standard + B Z X J O U and the stop *)
+AMINO_ACIDS = set("ACDEFGHIKLMNPQRSTVWYBZXJOU*")
+PROTEIN_ERROR = ("Cette séquence semble être une protéine : "
+                 "BLASTn n'accepte que des séquences nucléotidiques.")
+
+
+def looks_like_protein(fasta_text):
+    """
+    True if a sequence of the FASTA has letters outside the DNA alphabet and
+    all of them are amino acid letters (E, F, I, L, P, Q...).
+    U alone is RNA, not a protein. Other characters (digits, '-'...) are left
+    to validate_fasta, which gives the usual « Caractères invalides » message.
+    """
+    try:
+        records = list(SeqIO.parse(StringIO(fasta_text), "fasta"))
+    except ValueError:
+        return False
+
+    for record in records:
+        invalid = set(str(record.seq).upper()) - DNA_ALPHABET
+        if invalid and invalid != {"U"} and invalid <= AMINO_ACIDS:
+            return True
+
+    return False
+
+
 def run_blast_search(fasta_text, databases, evalue=1e-5, max_target_seqs=10,
                      perc_identity=0, task="blastn"):
     """
@@ -75,6 +102,8 @@ def run_blast_search(fasta_text, databases, evalue=1e-5, max_target_seqs=10,
     """
     if not fasta_text.strip():
         raise ValueError("Collez une séquence FASTA ou choisissez un fichier.")
+    if looks_like_protein(fasta_text):
+        raise ValueError(PROTEIN_ERROR)
     if not databases:
         raise ValueError("Sélectionnez au moins un génome de référence.")
     if shutil.which("blastn") is None or shutil.which("blastdbcmd") is None:
@@ -123,6 +152,22 @@ def clean_target_id(sseqid):
 # MAFFT
 # ---------------------------------------------------------------------------
 
+# Nucleotides (IUPAC codes), amino acids (with the stop *) and the gap "-"
+# (an already aligned FASTA can be aligned again)
+MAFFT_ALPHABET = DNA_ALPHABET | AMINO_ACIDS | {"-"}
+
+
+def check_mafft_characters(records):
+    """Refuses digits and symbols, with the same kind of message as BLASTn."""
+    for record in records:
+        invalid = set(str(record.seq).upper()) - MAFFT_ALPHABET
+        if invalid:
+            raise ValueError(
+                f"Caractères invalides dans {record.id} : {' '.join(sorted(invalid))}. "
+                "Seuls les nucléotides et les acides aminés sont acceptés."
+            )
+
+
 def run_mafft_alignment(fasta_text):
     """
     Aligne les séquences avec MAFFT (--auto).
@@ -136,6 +181,7 @@ def run_mafft_alignment(fasta_text):
         raise ValueError(f"{MAX_MAFFT_SEQUENCES} séquences maximum par alignement.")
     if any(len(record.seq) == 0 for record in records):
         raise ValueError("Une des séquences est vide.")
+    check_mafft_characters(records)
 
     mafft = shutil.which("mafft")
     if mafft is None:

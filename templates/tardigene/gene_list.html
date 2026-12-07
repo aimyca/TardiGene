@@ -32,6 +32,18 @@
     </div>
 </div>
 
+<!-- ESPÈCES CORRESPONDANT À LA RECHERCHE (recherche « Tout » de l'accueil) -->
+{% if matching_species %}
+<p class="note species-matches">
+    {% if matching_species|length == 1 %}Espèce correspondant{% else %}Espèces correspondant{% endif %}
+    à « {{ q }} » :
+    {% for name in matching_species %}
+        <a href="{% url 'species_detail' %}?species={{ name|urlencode }}" class="link"><em>{{ name }}</em></a>{% if not forloop.last %}, {% endif %}
+    {% endfor %}
+    · <a href="{% url 'species_list' %}?q={{ q|urlencode }}" class="link">Voir dans la liste des espèces →</a>
+</p>
+{% endif %}
+
 <!-- GÈNES D'INTÉRÊT (page 1 ; filtrés par la recherche s'il y en a une) -->
 {% if show_genes_of_interest %}
 <section class="card goi-card">

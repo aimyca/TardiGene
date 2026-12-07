@@ -88,9 +88,12 @@ def login_view(request):
     })
 
 
-# Déconnexion
-@require_POST
+# Déconnexion (POST only: a link or an image cannot log the user out).
+# A GET, e.g. the address typed in the browser, goes back to the home page
+# instead of showing a blank "405" page.
 def logout_view(request):
+    if request.method != "POST":
+        return redirect("home")
     logout(request)
     messages.success(request, "Vous êtes déconnecté(e).")
     return redirect("home")
@@ -109,7 +112,11 @@ def moderation(request):
 
     if request.method == "POST":
         action = request.POST.get("action")
-        account = get_object_or_404(User, pk=request.POST.get("user_id"))
+        user_id = request.POST.get("user_id", "")
+        if not user_id.isdigit():
+            messages.error(request, "Compte introuvable.")
+            return redirect("moderation")
+        account = get_object_or_404(User, pk=user_id)
         name = account.get_full_name() or account.username
 
         if action in ("approve", "reject"):

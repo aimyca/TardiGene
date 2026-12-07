@@ -57,7 +57,11 @@
 
             </a>
         {% empty %}
-            <p>Aucune espèce disponible.</p>
+            {% if q %}
+                <p>Aucune espèce ne correspond à « {{ q }} ».</p>
+            {% else %}
+                <p>Aucune espèce disponible.</p>
+            {% endif %}
         {% endfor %}
 
     </section>

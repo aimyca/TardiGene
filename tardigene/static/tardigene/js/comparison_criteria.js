@@ -63,16 +63,20 @@
             chartsZone.appendChild(note);
             return;
         }
+        // 15 % of free space above the highest bar, so that its value
+        // (written above the bar) is not cut off
+        const highest = Math.max.apply(null, usable.map(function (r) { return Number(r[key]) || 0; }));
         Plotly.newPlot(addChartContainer(), [{
             type: "bar",
             x: usable.map(function (r) { return r[SPECIES_KEY]; }),
             y: usable.map(function (r) { return r[key]; }),
             text: usable.map(function (r) { return r[key]; }),
             textposition: "outside",
+            cliponaxis: false,
             marker: { color: COLORS[0] },
         }], layout({
             title: CRITERIA[key],
-            yaxis: { title: CRITERIA[key], gridcolor: "#e2ddec" },
+            yaxis: { title: CRITERIA[key], gridcolor: "#e2ddec", range: [0, (highest || 1) * 1.15] },
             height: 360,
             margin: { t: 50, b: 60 },
         }), { responsive: true, displaylogo: false });

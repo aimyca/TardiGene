@@ -1,0 +1,25 @@
+{% extends "tardigene/base.html" %}
+
+{% block title %}Page introuvable | TardiGen{% endblock %}
+{% block page_name %}Page introuvable{% endblock %}
+
+{% block content %}
+
+<section class="card">
+
+    <div class="eyebrow">ERREUR 404</div>
+
+    <h1>Page introuvable</h1>
+
+    <p>
+        La page demandée n'existe pas ou n'est plus disponible.
+        Vérifiez l'adresse, ou repartez de l'accueil.
+    </p>
+
+    <div class="actions">
+        <a href="{% url 'home' %}" class="btn">Retour à l'accueil</a>
+    </div>
+
+</section>
+
+{% endblock %}

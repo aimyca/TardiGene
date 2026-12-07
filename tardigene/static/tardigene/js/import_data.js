@@ -19,6 +19,10 @@ document.addEventListener("DOMContentLoaded", function () {
             "selected-file-name"
         );
 
+        const dropzone = fileInput
+            ? fileInput.closest(".dropzone")
+            : null;
+
         const acceptedFormatsText = document.getElementById(
             "accepted-formats-text"
         );
@@ -140,8 +144,26 @@ document.addEventListener("DOMContentLoaded", function () {
             clearImportMessage();
         }
 
+        /* Missing file: highlight the drop zone (the file input itself
+           is hidden, so the browser cannot show its own warning) */
+        function markMissingFile(missing) {
+            if (dropzone) {
+                dropzone.classList.toggle("is-invalid", missing);
+            }
+
+            if (missing) {
+                fileInput.setAttribute("aria-invalid", "true");
+            } else {
+                fileInput.removeAttribute("aria-invalid");
+            }
+        }
+
         function updateSelectedFileName() {
             const file = fileInput.files[0];
+
+            if (file) {
+                markMissingFile(false);
+            }
 
             if (fileName) {
                 fileName.textContent = file
@@ -693,17 +715,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 clearImportMessage();
 
-                if (!form.reportValidity()) {
-                    return;
-                }
-
                 const file = fileInput.files[0];
 
+                // The browser checks the other required fields
+                // (the hidden file input is checked here)
+                const fieldsValid = form.reportValidity();
+
                 if (!file) {
+                    markMissingFile(true);
                     showImportMessage(
                         "Veuillez sélectionner un fichier.",
                         true
                     );
+                    return;
+                }
+
+                if (!fieldsValid) {
                     return;
                 }
 
@@ -815,6 +842,10 @@ document.addEventListener("DOMContentLoaded", function () {
         /* ----------------------------------------------------------
            INITIALISATION DE L'IMPORTATION
            ---------------------------------------------------------- */
+
+        // The file is checked by the submit handler: a required hidden
+        // input would block the form without any visible message
+        fileInput.required = false;
 
         updateAcceptedFormats();
         updateSpeciesMode();

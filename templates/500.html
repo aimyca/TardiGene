@@ -1,0 +1,30 @@
+{% extends "tardigene/base.html" %}
+
+{% comment %}
+    Rendered by Django without a request: user, perms and messages are empty,
+    so the top bar shows the login links. Keep this page free of database queries.
+{% endcomment %}
+
+{% block title %}Erreur du serveur | TardiGen{% endblock %}
+{% block page_name %}Erreur du serveur{% endblock %}
+
+{% block content %}
+
+<section class="card">
+
+    <div class="eyebrow">ERREUR 500</div>
+
+    <h1>Une erreur est survenue</h1>
+
+    <p>
+        Le serveur n'a pas pu traiter la demande. Réessayez dans quelques instants ;
+        si le problème continue, signalez-le à l'équipe TardiGen.
+    </p>
+
+    <div class="actions">
+        <a href="{% url 'home' %}" class="btn">Retour à l'accueil</a>
+    </div>
+
+</section>
+
+{% endblock %}

@@ -300,6 +300,17 @@
     cursor: pointer;
 }
 
+/* No file chosen when the form is submitted (import_data.js) */
+.dropzone.is-invalid {
+    border-color: #a42c32;
+    background: #fff0f0;
+}
+
+.dropzone.is-invalid b,
+.dropzone.is-invalid #selected-file-name {
+    color: #a42c32;
+}
+
 
 /* ----------------------------------------------------------
    TAXONOMY FIELDS (OPTIONAL, ONE FIELD PER RANK)

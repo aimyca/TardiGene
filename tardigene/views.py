@@ -1,9 +1,11 @@
 import json
 import re
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import redirect, render, get_object_or_404
+from django.urls import reverse
 from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_GET
 from django.db.models import Q
@@ -11,7 +13,7 @@ from django.db.models import Q
 from .models import Record, Gene, Assembly
 from .comparison import CRITERIA, to_mb
 from .bioinformatics import analysis
-from .gene_sheet import build_gene_sheet
+from .gene_sheet import STRAND_LABELS, build_gene_sheet
 from .genes_of_interest.catalog import GENES_OF_INTEREST, STRESS_CATEGORIES, category_slug, search_genes
 from .genes_of_interest.results import (
     catalogue_with_detection, load_detection_results, species_report,
@@ -23,7 +25,14 @@ from django.contrib.auth.decorators import login_required
 
 
 # Page d'accueil
+# The search bar sends ?scope=species|gene|all&q=...: species go to the
+# species list, genes and "Tout" to the gene list (which also links to the
+# matching species)
 def index(request):
+    q = request.GET.get("q", "").strip()
+    if q:
+        target = "species_list" if request.GET.get("scope") == "species" else "gene_list"
+        return redirect(reverse(target) + "?" + urlencode({"q": q}))
     return render(request, "tardigene/home.html")
 
 
@@ -55,38 +64,35 @@ def species_list(request):
 
 
 # Détails d'une espèce
-# Species shown when no ?species= is given (same as the template's placeholder text)
-DEFAULT_DETAIL_SPECIES = "Hypsibius exemplaris"
-
-
+# Without ?species=, the page shows the first species of the catalogue
+# (same order as the species list), or the species list if there is none
 def species_detail(request):
     species_name = request.GET.get("species", "").strip()
-    context = {}
 
-    if species_name:
-        # scientific_name is not unique in the model: take the first record
-        species = Record.objects.filter(scientific_name=species_name).order_by("pk").first()
-        if species is None:
-            raise Http404("Espèce inconnue")
-        assemblies = list(species.assemblies.order_by("id"))
-        for item in assemblies:
-            item.genome_size_mb = to_mb(item.genome_size)
-        context.update({
-            "species": species,
-            "assemblies": assemblies,
-            "assembly": assemblies[0] if assemblies else None,
-        })
-    else:
-        species_name = DEFAULT_DETAIL_SPECIES
+    if not species_name:
+        first = Record.objects.order_by("scientific_name").first()
+        if first is None:
+            return redirect("species_list")
+        return redirect(reverse("species_detail") + "?" + urlencode({"species": first.scientific_name}))
+
+    # scientific_name is not unique in the model: take the first record
+    species = Record.objects.filter(scientific_name=species_name).order_by("pk").first()
+    if species is None:
+        raise Http404("Espèce inconnue")
+    assemblies = list(species.assemblies.order_by("id"))
+    for item in assemblies:
+        item.genome_size_mb = to_mb(item.genome_size)
 
     results = load_detection_results()
-    context.update({
+    return render(request, "tardigene/species_detail.html", {
+        "species": species,
+        "assemblies": assemblies,
+        "assembly": assemblies[0] if assemblies else None,
         "species_name": species_name,
         "goi_detection_available": results is not None,
         "goi_rows": species_report(results, species_name),
         "goi_thresholds": results["thresholds"] if results else None,
     })
-    return render(request, "tardigene/species_detail.html", context)
 
 
 # Liste des gènes
@@ -133,6 +139,11 @@ def gene_list(request):
         ],
         # Species with a detail page (a BLAST database name may not be in the catalogue)
         "known_species": set(Record.objects.values_list("scientific_name", flat=True)) if show_goi else set(),
+        # Species whose name matches the search (link shown above the genes)
+        "matching_species": list(
+            Record.objects.filter(scientific_name__icontains=q)
+            .order_by("scientific_name").values_list("scientific_name", flat=True)
+        ) if q else [],
     })
 
 # Détails d'un gène
@@ -194,6 +205,17 @@ def comparison(request):
 
 
 # Analyse des séquences (BLASTn et MAFFT)
+
+# BLAST writes the strand of the target as "plus" / "minus": shown with the
+# same labels as on the gene page ("+ (sens direct)", "− (sens inverse)")
+BLAST_STRANDS = {"plus": "+", "minus": "-"}
+
+
+def blast_strand_label(sstrand):
+    strand = BLAST_STRANDS.get((sstrand or "").strip().lower())
+    return STRAND_LABELS.get(strand, sstrand or "—")
+
+
 def _fasta_from_request(request, text_field, file_field):
     """Récupère le FASTA collé dans la zone de texte, ou celui du fichier envoyé."""
     uploaded = request.FILES.get(file_field)
@@ -244,7 +266,10 @@ def sequence_analysis(request):
                     if name in databases
                 }
 
-                context["blast_hits"] = analysis.run_blast_search(fasta, selected, **parameters)
+                hits = analysis.run_blast_search(fasta, selected, **parameters)
+                for hit in hits:
+                    hit["strand_label"] = blast_strand_label(hit.get("sstrand"))
+                context["blast_hits"] = hits
                 context["blast_done"] = True
 
         except (ValueError, RuntimeError, FileNotFoundError) as error:

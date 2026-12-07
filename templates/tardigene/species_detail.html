@@ -15,7 +15,7 @@
 <!-- RETOUR AU CATALOGUE -->
 
 <div class="backline">
-    <a href="{% url 'species_list' %}{% if species %}?species={{ species.scientific_name|urlencode }}{% endif %}" class="btn secondary">
+    <a href="{% url 'species_list' %}?species={{ species.scientific_name|urlencode }}" class="btn secondary">
         ← Retour aux espèces
     </a>
     <span>Catalogue scientifique / Espèces / Fiche détaillée</span>
@@ -27,10 +27,10 @@
 <section class="gene-hero">
     <span class="badge">Fiche espèce</span>
 
-    <h1><em>{% if species %}{{ species.scientific_name }}{% else %}Hypsibius exemplaris{% endif %}</em></h1>
+    <h1><em>{{ species.scientific_name }}</em></h1>
 
     <p>
-        {% if species %}{{ species.taxonomy|default:"Taxonomie non renseignée" }}{% else %}Eutardigrada · Parachela · Hypsibiidae{% endif %}
+        {{ species.taxonomy|default:"Taxonomie non renseignée" }}
     </p>
 </section>
 
@@ -41,32 +41,32 @@
 
     <div class="metric">
         <small>Taille du génome</small>
-        <strong>{% if species %}{% if assembly.genome_size_mb %}{{ assembly.genome_size_mb }} Mb{% else %}—{% endif %}{% else %}104,2 Mb{% endif %}</strong>
+        <strong>{% if assembly.genome_size_mb %}{{ assembly.genome_size_mb }} Mb{% else %}—{% endif %}</strong>
     </div>
 
     <div class="metric">
         <small>Gènes codants</small>
-        <strong>{% if species %}{{ assembly.genes|default:"—" }}{% else %}—{% endif %}</strong>
+        <strong>{{ assembly.genes|default:"—" }}</strong>
     </div>
 
     <div class="metric">
         <small>N50</small>
-        <strong>{% if species %}{% if assembly.n50 %}{{ assembly.n50 }} pb{% else %}—{% endif %}{% else %}342 180 pb{% endif %}</strong>
+        <strong>{% if assembly.n50 %}{{ assembly.n50 }} pb{% else %}—{% endif %}</strong>
     </div>
 
     <div class="metric">
         <small>Contenu en GC</small>
-        <strong>{% if species %}{% if assembly.gc %}{{ assembly.gc }} %{% else %}—{% endif %}{% else %}45,5 %{% endif %}</strong>
+        <strong>{% if assembly.gc %}{{ assembly.gc }} %{% else %}—{% endif %}</strong>
     </div>
 
     <div class="metric">
         <small>BUSCO complet</small>
-        <strong>{% if species %}{% if assembly.busco %}{{ assembly.busco }} %{% else %}—{% endif %}{% else %}—{% endif %}</strong>
+        <strong>{% if assembly.busco %}{{ assembly.busco }} %{% else %}—{% endif %}</strong>
     </div>
 
     <div class="metric">
         <small>Niveau d'assemblage</small>
-        <strong>{% if species %}{{ assembly.assembly_level|default:"—" }}{% else %}Scaffold{% endif %}</strong>
+        <strong>{{ assembly.assembly_level|default:"—" }}</strong>
     </div>
 
 </div>
@@ -82,7 +82,7 @@
             <h2>Description</h2>
 
             <p>
-                {% if species %}{{ species.description|default:"Aucune description pour le moment." }}{% else %}Espèce modèle de tardigrade d'eau douce, utilisée pour étudier la tolérance à la dessiccation et aux radiations.{% endif %}
+                {{ species.description|default:"Aucune description pour le moment." }}
             </p>
         </section>
 
@@ -115,19 +115,7 @@
                                 <td>{{ item.busco|default:"—" }}</td>
                             </tr>
                         {% empty %}
-                            {% if species %}
-                                <tr><td colspan="7">Aucun assemblage enregistré pour cette espèce.</td></tr>
-                            {% else %}
-                            <tr>
-                                <td><strong>GCA_002082055.1</strong></td>
-                                <td>NCBI</td>
-                                <td>Scaffold</td>
-                                <td>104,2</td>
-                                <td>342 180</td>
-                                <td>45,5</td>
-                                <td>—</td>
-                            </tr>
-                            {% endif %}
+                            <tr><td colspan="7">Aucun assemblage enregistré pour cette espèce.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -214,13 +202,13 @@
 
             <dl>
                 <dt>Nom scientifique</dt>
-                <dd><em>{% if species %}{{ species.scientific_name }}{% else %}Hypsibius exemplaris{% endif %}</em></dd>
+                <dd><em>{{ species.scientific_name }}</em></dd>
 
                 <dt>Nom commun</dt>
                 <dd>{{ species.name|default:"Non renseigné" }}</dd>
 
                 <dt>Taxonomie</dt>
-                <dd>{% if species %}{{ species.taxonomy|default:"Taxonomie non renseignée" }}{% else %}Eutardigrada · Parachela · Hypsibiidae{% endif %}</dd>
+                <dd>{{ species.taxonomy|default:"Taxonomie non renseignée" }}</dd>
             </dl>
         </section>
 

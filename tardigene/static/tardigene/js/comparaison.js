@@ -34,6 +34,10 @@ document.addEventListener("DOMContentLoaded", function () {
             document.getElementById("export-comparison") ||
             document.getElementById("export-csv");
 
+        const exportMessage = document.getElementById(
+            "export-message"
+        );
+
         function getSelectedSpecies() {
             return Array.from(
                 speciesSelection.querySelectorAll(
@@ -146,6 +150,10 @@ document.addEventListener("DOMContentLoaded", function () {
         function renderComparison() {
             const selected = getSelectedSpecies();
 
+            if (selected.length) {
+                hideMessage(exportMessage);
+            }
+
             const assemblies = getSelectedAssemblies();
 
             renderComparisonTable(assemblies);
@@ -164,8 +172,15 @@ document.addEventListener("DOMContentLoaded", function () {
             const assemblies = getSelectedAssemblies();
 
             if (!assemblies.length) {
+                showMessage(
+                    exportMessage,
+                    "Sélectionnez au moins une espèce à exporter.",
+                    true
+                );
                 return;
             }
+
+            hideMessage(exportMessage);
 
             const columns = [
                 ["species", "Espèce"],
