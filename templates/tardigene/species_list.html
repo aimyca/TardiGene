@@ -49,7 +49,8 @@
 
         {% for species in species_list %}
             <a href="?species={{ species.scientific_name|urlencode }}"
-               class="species-item">
+               class="species-item{% if selected_species and species.pk == selected_species.pk %} selected{% endif %}"
+               {% if selected_species and species.pk == selected_species.pk %}aria-current="true"{% endif %}>
 
                 <em>{{ species.scientific_name }}</em>
                 <small>{{ species.taxonomy }}</small>

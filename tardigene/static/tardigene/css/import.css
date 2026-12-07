@@ -299,3 +299,51 @@
 .dropzone {
     cursor: pointer;
 }
+
+
+/* ----------------------------------------------------------
+   TAXONOMY FIELDS (OPTIONAL, ONE FIELD PER RANK)
+   ---------------------------------------------------------- */
+
+.taxonomy-fields {
+    margin: 0;
+    padding: 14px 16px 16px;
+    border: 1px solid #e3ddec;
+    border-radius: 12px;
+}
+
+.taxonomy-fields legend {
+    padding: 0 6px;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.taxonomy-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+}
+
+#import-form .taxonomy-grid label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+@media (max-width: 900px) {
+    .taxonomy-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+
+/* Help text under a field */
+
+#import-form .import-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+}

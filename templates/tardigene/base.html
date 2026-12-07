@@ -187,11 +187,11 @@
 
                 <div class="topbar-account">
                     {% if user.is_authenticated %}
-                        {% if perms.auth.change_user %}
-                            <a href="{% url 'moderation' %}" class="topbar-link">Modération</a>
-                        {% endif %}
-
                         <span class="topbar-user">{{ user.first_name|default:user.username }}</span>
+
+                        {% if perms.auth.change_user %}
+                            <a href="{% url 'moderation' %}" class="btn secondary">Modération</a>
+                        {% endif %}
 
                         <form method="post" action="{% url 'logout' %}">
                             {% csrf_token %}
