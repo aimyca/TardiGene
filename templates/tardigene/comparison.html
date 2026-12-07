@@ -148,4 +148,6 @@
 <!-- Local copy of Plotly (MIT license: js/vendor/plotly-2.35.2.LICENSE.txt): the page works without Internet -->
 <script src="{% static 'tardigene/js/vendor/plotly-2.35.2.min.js' %}"></script>
 <script src="{% static 'tardigene/js/comparison_criteria.js' %}"></script>
+{{ ortho_data|json_script:"ortho-data" }}
+<script src="{% static 'tardigene/js/orthogroups.js' %}"></script>
 {% endblock %}

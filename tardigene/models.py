@@ -186,3 +186,29 @@ class Gene(models.Model):
                 name="gene_start_lte_end",
             ),
         ]
+class Orthogroup(models.Model):
+    """
+    Famille de gènes (orthogroupe) calculée par OrthoFinder.
+    Une ligne par famille, ex. OG0000000.
+    """
+    id = models.CharField(primary_key=True, max_length=31)
+
+    def __str__(self):
+        return self.id
+
+
+class OrthogroupMember(models.Model):
+    """
+    Une protéine d'une espèce dans une famille de gènes.
+    gene reste vide si la protéine n'existe pas (encore) dans la table Gene.
+    """
+    orthogroup = models.ForeignKey(Orthogroup, on_delete=models.CASCADE, related_name="members")
+    species = models.ForeignKey(Record, on_delete=models.CASCADE, related_name="orthogroup_members")
+    protein_accession = models.CharField(max_length=63)
+    gene = models.ForeignKey(Gene, on_delete=models.SET_NULL, null=True, blank=True)
+
+    class Meta:
+        unique_together = ("orthogroup", "protein_accession")
+
+    def __str__(self):
+        return f"{self.protein_accession} ({self.orthogroup_id})"
