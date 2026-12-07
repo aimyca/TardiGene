@@ -1,0 +1,317 @@
+{% extends "tardigene/base.html" %}
+{% load static %}
+
+{% block title %}Analyse de séquences | TardiGen{% endblock %}
+{% block page_name %}Analyse de séquences{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/analysis.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<!-- EN-TÊTE -->
+
+<div class="intro">
+    <div>
+        <div class="eyebrow">OUTILS BIOINFORMATIQUES</div>
+
+        <h1>Analyse de séquences</h1>
+
+        <p>
+            Recherchez une séquence nucléotidique dans les génomes de tardigrades
+            avec BLASTn, ou alignez plusieurs séquences avec MAFFT.
+        </p>
+    </div>
+</div>
+
+
+<!-- ONGLETS -->
+
+<div class="tabs" role="tablist" data-initial-tab="{{ active_tab }}">
+    <button type="button" class="btn secondary" role="tab"
+            data-analysis-tab="blast" aria-controls="blast-panel">
+        BLASTn · Rechercher une séquence
+    </button>
+
+    <button type="button" class="btn secondary" role="tab"
+            data-analysis-tab="mafft" aria-controls="mafft-panel">
+        MAFFT · Aligner des séquences
+    </button>
+</div>
+
+
+<!-- ======================================================
+     BLASTn
+     ====================================================== -->
+
+<section class="card" id="blast-panel" role="tabpanel">
+
+    <h2>Recherche BLASTn dans les génomes de TardiGen</h2>
+
+    <p class="muted">
+        Collez une seule séquence nucléotidique au format FASTA,
+        puis choisissez les génomes dans lesquels la rechercher.
+    </p>
+
+    <form id="blast-form" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="tool" value="blast">
+
+        <div class="blast-grid">
+
+            <!-- Séquence requête -->
+            <div>
+                <label for="blast-sequence">
+                    Séquence requête (FASTA nucléotidique) *
+                    <textarea
+                        id="blast-sequence"
+                        name="blast_sequence"
+                        placeholder="&gt;ma_sequence&#10;ATGGCTAGCTAGGATCCGATCGA..."
+                        spellcheck="false"
+                    >{{ form.blast_sequence }}</textarea>
+                </label>
+
+                <label class="file-field" for="blast-file">
+                    ou importer un fichier FASTA
+                    <input type="file" id="blast-file" name="blast_file"
+                           accept=".fasta,.fa,.fna">
+                </label>
+            </div>
+
+            <!-- Génomes de référence -->
+            <div>
+                <span class="field-title">Génomes de référence *</span>
+
+                <div class="ref-box">
+                    {% for name, prefix in databases.items %}
+                        <label>
+                            <input
+                                type="checkbox"
+                                name="databases"
+                                value="{{ name }}"
+                                {% if not selected_databases or name in selected_databases %}checked{% endif %}
+                            >
+                            <em>{{ name }}</em>
+                        </label>
+                    {% empty %}
+                        <p class="muted">
+                            Aucune base BLAST disponible pour le moment.
+                            Créez-en une avec <code>create_blast_db</code>
+                            dans <code>data/blast_db/&lt;Espèce&gt;/</code>.
+                        </p>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Paramètres avancés -->
+        <details>
+            <summary>Paramètres avancés</summary>
+
+            <div class="form-grid">
+                <label for="blast-task">
+                    Stratégie
+                    <select id="blast-task" name="task">
+                        <option value="blastn" {% if not form.task or form.task == "blastn" %}selected{% endif %}>blastn</option>
+                        <option value="blastn-short" {% if form.task == "blastn-short" %}selected{% endif %}>blastn-short (séquences courtes)</option>
+                        <option value="megablast" {% if form.task == "megablast" %}selected{% endif %}>megablast (séquences très proches)</option>
+                        <option value="dc-megablast" {% if form.task == "dc-megablast" %}selected{% endif %}>dc-megablast</option>
+                    </select>
+                </label>
+
+                <label for="blast-evalue">
+                    E-value maximale
+                    <input type="text" id="blast-evalue" name="evalue"
+                           value="{{ form.evalue|default:'1e-5' }}">
+                </label>
+
+                <label for="blast-max-targets">
+                    Nombre maximum de cibles par génome
+                    <input type="number" id="blast-max-targets" name="max_target_seqs"
+                           min="1" max="500" value="{{ form.max_target_seqs|default:'10' }}">
+                </label>
+
+                <label for="blast-identity">
+                    Identité minimale (%)
+                    <input type="number" id="blast-identity" name="perc_identity"
+                           min="0" max="100" step="0.1" value="{{ form.perc_identity|default:'0' }}">
+                </label>
+            </div>
+        </details>
+
+        <div
+            id="blast-message"
+            class="message{% if blast_error %} error{% endif %}"
+            role="status"
+            aria-live="polite"
+            {% if not blast_error %}hidden{% endif %}
+        >{{ blast_error }}</div>
+
+        <div class="actions">
+            <button type="submit" class="btn" {% if not databases %}disabled{% endif %}>
+                Lancer BLASTn
+            </button>
+            <a href="{% url 'sequence_analysis' %}" class="btn secondary">
+                Réinitialiser
+            </a>
+        </div>
+    </form>
+
+
+    <!-- Résultats BLASTn -->
+    {% if blast_done %}
+        <h2 class="results-title">Résultats</h2>
+
+        {% if blast_hits %}
+            <p class="muted">{{ blast_hits|length }} alignement(s), du plus significatif au moins significatif.</p>
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Espèce</th>
+                            <th>Séquence cible</th>
+                            <th>Identité (%)</th>
+                            <th>Longueur</th>
+                            <th>Couverture (%)</th>
+                            <th>E-value</th>
+                            <th>Score (bits)</th>
+                            <th>Position cible</th>
+                            <th>Brin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for hit in blast_hits %}
+                            <tr>
+                                <td><em>{{ hit.species }}</em></td>
+                                <td>
+                                    {% if hit.target_url %}
+                                        <a href="{{ hit.target_url }}" class="link" target="_blank" rel="noopener"
+                                           title="Voir la séquence sur NCBI">{{ hit.target_id }}</a>
+                                    {% else %}
+                                        {{ hit.target_id }}
+                                    {% endif %}
+                                </td>
+                                <td><strong>{{ hit.pident|floatformat:1 }}</strong></td>
+                                <td>{{ hit.length }}</td>
+                                <td>{{ hit.qcovhsp|floatformat:0 }}</td>
+                                <td>{% if hit.evalue == 0 %}&lt; 1e-180{% else %}{{ hit.evalue|stringformat:".2e" }}{% endif %}</td>
+                                <td>{{ hit.bitscore|floatformat:1 }}</td>
+                                <td>{{ hit.sstart }} – {{ hit.send }}</td>
+                                <td>{{ hit.sstrand }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="message">
+                Aucun alignement significatif trouvé. Essayez une E-value plus élevée
+                ou la stratégie <b>blastn-short</b> pour une séquence courte.
+            </div>
+        {% endif %}
+    {% endif %}
+
+</section>
+
+
+<!-- ======================================================
+     MAFFT
+     ====================================================== -->
+
+<section class="card" id="mafft-panel" role="tabpanel" hidden>
+
+    <h2>Alignement multiple avec MAFFT</h2>
+
+    <p class="muted">
+        Collez au moins deux séquences au format FASTA (nucléotides ou protéines).
+        La première séquence sert de référence pour colorer l'alignement.
+    </p>
+
+    <form id="mafft-form" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="tool" value="mafft">
+
+        <label class="field-title" for="mafft-sequences">
+            Séquences (FASTA) *
+            <textarea
+                id="mafft-sequences"
+                name="mafft_sequences"
+                placeholder="&gt;sequence_1&#10;ATGGCTAGC...&#10;&gt;sequence_2&#10;ATGGCAAGC..."
+                spellcheck="false"
+            >{{ form.mafft_sequences }}</textarea>
+        </label>
+
+        <label class="file-field" for="mafft-file">
+            ou importer un fichier FASTA
+            <input type="file" id="mafft-file" name="mafft_file"
+                   accept=".fasta,.fa,.fna,.faa">
+        </label>
+
+        <div
+            id="mafft-message"
+            class="message{% if mafft_error %} error{% endif %}"
+            role="status"
+            aria-live="polite"
+            {% if not mafft_error %}hidden{% endif %}
+        >{{ mafft_error }}</div>
+
+        <div class="actions">
+            <button type="submit" class="btn">Lancer MAFFT</button>
+            <a href="{% url 'sequence_analysis' %}" class="btn secondary">Réinitialiser</a>
+        </div>
+    </form>
+
+
+    <!-- Résultats MAFFT -->
+    {% if alignment %}
+        <h2 class="results-title">Alignement</h2>
+
+        <p class="muted">
+            {{ alignment.rows|length }} séquences · {{ alignment.length }} positions
+            {% if alignment.truncated %}
+                · affichage des {{ alignment.shown }} premières positions
+            {% endif %}
+        </p>
+
+        <div class="alignment-legend">
+            <span><i class="same">A</i> identique à la référence</span>
+            <span><i class="diff">T</i> différente</span>
+            <span><i class="gap">-</i> trou</span>
+            <span><i class="ins">C</i> insertion (absente de la référence)</span>
+        </div>
+
+        <div class="alignment">
+            {% for row in alignment.rows %}
+                <div>
+                    <b title="{{ row.id }}">
+                        {{ row.id|truncatechars:30 }}
+                        <small>
+                            {% if forloop.first %}référence{% else %}{{ row.identity|default:"—" }} % id.{% endif %}
+                        </small>
+                    </b>
+                    <span>{% for char, css in row.cells %}<i class="{{ css }}">{{ char }}</i>{% endfor %}</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        <details>
+            <summary>Alignement complet (FASTA)</summary>
+            <pre class="alignment-fasta" id="alignment-fasta">{{ alignment_fasta }}</pre>
+            <div class="actions">
+                <button type="button" class="btn secondary" id="download-alignment">
+                    Télécharger l'alignement
+                </button>
+            </div>
+        </details>
+    {% endif %}
+
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'tardigene/js/sequence_analysis.js' %}"></script>
+{% endblock %}

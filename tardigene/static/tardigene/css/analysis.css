@@ -1,0 +1,224 @@
+/* TARDIGEN - ANALYSE DE SEQUENCES  BLASTN ET MAFFT*/
+
+.tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.blast-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.ref-box {
+    border: 1px dashed #ae8cec;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+.ref-box label {
+    border-width: 0 0 1px;
+    border-radius: 0;
+}
+
+.alignment {
+    border: 1px dashed #b99be9;
+    background: #fcfaff;
+    border-radius: 10px;
+    padding: 14px;
+    margin: 14px 0;
+    overflow-x: auto;
+}
+
+.alignment > div {
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    border-bottom: 1px solid #ebe5f2;
+    padding: 6px 0;
+    align-items: center;
+}
+
+.alignment span {
+    display: flex;
+    white-space: nowrap;
+}
+
+.alignment i {
+    font: normal 11px monospace;
+    width: 19px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    margin-right: 1px;
+    border-radius: 3px;
+}
+
+.alignment i.same {
+    background: #dff3e9;
+    color: #246e58;
+}
+
+.alignment i.diff {
+    background: #ffe5bd;
+    color: #87530c;
+}
+
+.alignment i.gap {
+    background: #ecf7f2;
+    color: #7aa390;
+}
+
+
+/* PAGE ANALYSE DE SEQUENCES : onglets, formulaires, resultats */
+
+.tabs .btn.active {
+    background: var(--purple);
+    border-color: var(--purple);
+    color: #fff;
+}
+
+.blast-grid label,
+.field-title,
+.file-field {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.field-title {
+    margin-bottom: 6px;
+}
+
+#blast-sequence,
+#mafft-sequences {
+    margin-top: 6px;
+    min-height: 200px;
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.file-field {
+    margin-top: 10px;
+}
+
+.file-field input {
+    display: block;
+    margin-top: 6px;
+    font-weight: 400;
+}
+
+.ref-box {
+    max-height: 260px;
+    overflow: auto;
+}
+
+.ref-box label {
+    cursor: pointer;
+}
+
+#blast-panel[hidden],
+#mafft-panel[hidden],
+#blast-message[hidden],
+#mafft-message[hidden] {
+    display: none;
+}
+
+.results-title {
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+}
+
+.alignment > div > b {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    padding-right: 10px;
+}
+
+.alignment > div > b small {
+    display: block;
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.alignment-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.alignment-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.alignment-legend i {
+    font: normal 11px monospace;
+    width: 19px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 3px;
+}
+
+.alignment-legend i.same { background: #dff3e9; color: #246e58; }
+.alignment-legend i.diff { background: #ffe5bd; color: #87530c; }
+.alignment-legend i.gap  { background: #ecf7f2; color: #7aa390; }
+
+.blast-grid .ref-box label {
+    font-weight: 400;
+    font-size: 13px;
+}
+
+/* AJOUT POUR LES RESULTATS (alignement MAFFT au format FASTA) */
+
+.alignment-fasta {
+    padding: 14px;
+    background: #f8f6fc;
+    border: 1px solid #e2ddec;
+    border-radius: 10px;
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 350px;
+    overflow: auto;
+}
+
+/* base presente la ou la reference a un trou */
+
+.alignment i.ins,
+.alignment-legend i.ins {
+    background: #ece6f8;
+    color: #5d39a9;
+}   
+
+
+/* BOUTONS DES FORMULAIRES BLASTN ET MAFFT */
+
+#blast-form .actions .btn,
+#mafft-form .actions .btn,
+#blast-form .actions a.btn.secondary,
+#mafft-form .actions a.btn.secondary {
+    background: #f0e9fd;
+    border: 1px solid #e0d4f4;
+    color: #5d39a9;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+#blast-form .actions .btn:hover:not(:disabled),
+#mafft-form .actions .btn:hover:not(:disabled),
+#blast-form .actions a.btn.secondary:hover,
+#mafft-form .actions a.btn.secondary:hover,
+#blast-form .actions .btn:focus-visible,
+#mafft-form .actions .btn:focus-visible {
+    background: #6b47be;
+    border-color: #6b47be;
+    color: #fff;
+}
