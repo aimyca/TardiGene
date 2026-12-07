@@ -38,7 +38,7 @@
                     <th>Date de la demande</th>
                     <th>Nom</th>
                     <th>Adresse e-mail</th>
-                    <th>Décision</th>
+                    <th class="col-action">Décision</th>
                 </tr>
             </thead>
 
@@ -48,7 +48,7 @@
                         <td>{{ account.date_joined|date:"d/m/Y H:i" }}</td>
                         <td><strong>{{ account.first_name }} {{ account.last_name }}</strong></td>
                         <td>{{ account.email }}</td>
-                        <td>
+                        <td class="col-action">
                             <form method="post" class="moderation-actions">
                                 {% csrf_token %}
                                 <input type="hidden" name="user_id" value="{{ account.pk }}">
@@ -89,7 +89,7 @@
                     <th>Nom</th>
                     <th>Adresse e-mail</th>
                     <th>Rôle</th>
-                    <th>Actions</th>
+                    <th class="col-action">Actions</th>
                 </tr>
             </thead>
 
@@ -108,7 +108,7 @@
                                 <span class="role-badge contributor">Contributeur</span>
                             {% endif %}
                         </td>
-                        <td>
+                        <td class="col-action">
                             {% if account == request.user %}
                                 <span class="muted">Vous</span>
                             {% elif account.is_superuser %}

@@ -67,6 +67,13 @@
     margin-bottom: 16px;
 }
 
+/* A grid column grows to fit its widest content by default: without this,
+   the 60-letter sequence lines made the page wider than a phone screen.
+   The sequence now scrolls inside its own box (.sequence-box). */
+.gene-columns > div {
+    min-width: 0;
+}
+
 .note {
     background: #f3edff;
     border-left: 3px solid #8e62e5;
@@ -153,6 +160,7 @@ dt {
     font-size: 12px;
     padding: 8px 14px;
     cursor: pointer;
+    white-space: normal;
 }
 
 .sequence-actions .btn:hover,

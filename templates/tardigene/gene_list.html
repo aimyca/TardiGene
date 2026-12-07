@@ -195,7 +195,7 @@
                     <th>Position fin</th>
                     <th>Brin</th>
                     <th>Accession protéique</th>
-                    <th>Fiche</th>
+                    <th class="col-action">Fiche</th>
                 </tr>
             </thead>
 
@@ -227,7 +227,7 @@
                         {% endif %}
                     </td>
 
-                    <td>
+                    <td class="col-action">
                         <a href="{% url 'gene_detail' gene.id %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="link">
                             Voir la fiche →
                         </a>

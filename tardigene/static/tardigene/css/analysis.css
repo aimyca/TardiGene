@@ -2,6 +2,7 @@
 
 .tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 18px;
 }
@@ -200,10 +201,10 @@
 }   
 
 
-/* BOUTONS DES FORMULAIRES BLASTN ET MAFFT */
+/* BOUTONS DES FORMULAIRES BLASTN ET MAFFT
+   « Lancer BLASTn » / « Lancer MAFFT » : bouton principal (violet plein, .btn de base.css) ;
+   « Réinitialiser » : bouton clair */
 
-#blast-form .actions .btn,
-#mafft-form .actions .btn,
 #blast-form .actions a.btn.secondary,
 #mafft-form .actions a.btn.secondary {
     background: #f0e9fd;
@@ -212,13 +213,26 @@
     transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-#blast-form .actions .btn:hover:not(:disabled),
-#mafft-form .actions .btn:hover:not(:disabled),
 #blast-form .actions a.btn.secondary:hover,
 #mafft-form .actions a.btn.secondary:hover,
-#blast-form .actions .btn:focus-visible,
-#mafft-form .actions .btn:focus-visible {
+#blast-form .actions a.btn.secondary:focus-visible,
+#mafft-form .actions a.btn.secondary:focus-visible {
     background: #6b47be;
     border-color: #6b47be;
     color: #fff;
+}
+
+
+/* MOBILE : les onglets BLASTn / MAFFT s'empilent sur toute la largeur */
+
+@media (max-width: 620px) {
+    .tabs {
+        flex-direction: column;
+    }
+
+    .tabs .btn {
+        width: 100%;
+        white-space: normal;
+        text-align: center;
+    }
 }

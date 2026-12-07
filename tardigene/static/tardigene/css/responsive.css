@@ -288,3 +288,93 @@ aside nav a:focus-visible::after {
     }
 
 }
+
+
+/* MOBILE : MENU ET BARRE DU HAUT
+   - les 8 icônes du menu tiennent sur une ligne (grille de 8 colonnes),
+     sans défilement caché : l'icône Aide reste visible ;
+   - moins d'espace sous le logo ;
+   - pas d'infobulle (elles débordaient à droite de l'écran) ;
+   - la barre du haut passe sur deux lignes si besoin : le nom de la page
+     et le compte ne se chevauchent plus. */
+
+@media (max-width: 620px) {
+
+    .brand-block {
+        margin-bottom: 8px;
+        padding-bottom: 0;
+    }
+
+    .brand-logo,
+    aside .brand-logo {
+        width: 40px;
+        height: 40px;
+    }
+
+    aside nav {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 2px;
+        overflow: visible;
+    }
+
+    aside nav a,
+    aside nav a.active {
+        min-width: 0;
+        padding: 11px 0;
+    }
+
+    aside nav a::after {
+        display: none;
+    }
+
+    .topbar {
+        height: auto;
+        min-height: 58px;
+        padding: 8px 14px;
+        flex-wrap: wrap;
+        column-gap: 12px;
+        row-gap: 6px;
+    }
+
+    .topbar-account {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px 10px;
+        margin-left: auto;
+    }
+
+    .topbar .btn {
+        padding: 9px 13px;
+    }
+}
+
+
+/* TABLES ON A PHONE (gene list, moderation): the table scrolls sideways
+   in .table-scroll, the action column (.col-action) stays pinned on the right. */
+
+@media (max-width: 620px) {
+    .table-scroll .col-action {
+        position: sticky;
+        right: 0;
+        z-index: 1;
+        background: #fff;
+        box-shadow: -6px 0 8px -6px rgba(60, 39, 108, 0.35);
+        white-space: nowrap;
+    }
+
+    .table-scroll th.col-action {
+        background: #f5f1fa;
+    }
+
+    /* Moderation: Valider / Refuser, Nommer / Supprimer stacked in the column */
+    .col-action .moderation-actions {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .col-action .moderation-actions .btn {
+        width: 100%;
+    }
+}
