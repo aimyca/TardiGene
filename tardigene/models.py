@@ -121,6 +121,63 @@ class Gene(models.Model):
     strand = models.CharField(max_length=1, choices=Strand.choices, blank=True)
     protein_accession = models.CharField(max_length=63, blank=True) # if the gene is protein coding
 
+    # Databases whose identifier follows the prefix in an NCBI FASTA header 
+    HEADER_DATABASES = ("gb", "emb", "dbj", "ref", "sp", "tr", "pir", "prf")
+
+    @property
+    def accession(self):
+        """
+        Human-readable gene identifier.
+          'gi|290752267|emb|CBH40238.1|' -> 'CBH40238.1'
+          'HYPEX_000123'                 -> 'HYPEX_000123'
+        """
+        parts = [part for part in (self.gene_id or "").split("|") if part]
+        for index, part in enumerate(parts[:-1]):
+            if part in self.HEADER_DATABASES:
+                return parts[index + 1]
+        return parts[-1] if parts else self.gene_id
+
+    @property
+    def display_name(self):
+        """Actual gene name, or None if the name is just the raw FASTA header."""
+        name = (self.gene_name or "").strip()
+        if not name or name == self.gene_id or "|" in name:
+            return None
+        return name
+
+    @property
+    def display_protein_accession(self):
+        """Stored protein accession, otherwise the one parsed from the FASTA header."""
+        if self.protein_accession:
+            return self.protein_accession
+        if "|" in (self.gene_id or "") and self.accession != self.gene_id:
+            return self.accession
+        return None
+
+    @property
+    def sequence_length(self):
+        """Length of the stored sequence, or None if there is no sequence."""
+        sequence = (self.seq or "").strip()
+        return len(sequence) if sequence and sequence != "NA" else None
+
+    @property
+    def sequence_type(self):
+        """
+        'nucleotide' or 'protein', guessed from the sequence letters.
+        A sequence made of at least 90 % A/C/G/T/U/N is considered nucleotidic
+        """
+        sequence = (self.seq or "").strip().upper()
+        if not sequence or sequence == "NA":
+            return None
+        nucleotides = sum(sequence.count(base) for base in "ACGTUN")
+        return "nucleotide" if nucleotides / len(sequence) >= 0.9 else "protein"
+
+    @property
+    def length_unit(self):
+        """'pb' (base pairs) for DNA/RNA, 'aa' (amino acids) for proteins."""
+        return {"nucleotide": "pb", "protein": "aa"}.get(self.sequence_type, "")
+
+
     class Meta:
         """Makes sure start <= end"""
         constraints = [

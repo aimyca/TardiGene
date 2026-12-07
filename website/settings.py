@@ -118,7 +118,17 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Bases BLAST des génomes (un sous-dossier par espèce : data/blast_db/<Espece>/genome.*)
+BLAST_DB_DIRS = [BASE_DIR / 'data' / 'blast_db']
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# E-mails (forgotten password)
+# Development: e-mails are printed in the terminal.
+# For production (real SMTP server), see the "E-mail configuration" section of README.md.
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = "TardiGen <no-reply@tardigen.fr>"

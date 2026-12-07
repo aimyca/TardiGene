@@ -1,0 +1,219 @@
+{% extends "tardigene/base.html" %}
+{% load static %}
+
+{% block title %}Historique | TardiGen{% endblock %}
+{% block page_name %}Historique{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/history.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<!-- EN-TÊTE -->
+
+<div class="intro">
+    <div>
+        <div class="eyebrow">SUIVI DES CONTRIBUTIONS</div>
+
+        <h1>Historique</h1>
+
+        <p>
+            Retrouvez les fichiers importés dans TardiGen
+            et suivez leur vérification avant leur ajout au catalogue.
+        </p>
+    </div>
+
+    <a href="{% url 'import_data' %}" class="btn">
+        Nouvelle contribution
+    </a>
+</div>
+
+
+<!-- RÉSUMÉ -->
+
+<div class="metric-grid">
+
+    <div class="metric">
+        <small>Contributions</small>
+        <strong>{{ stats.total|default:"4" }}</strong>
+        <span>fichiers importés</span>
+    </div>
+
+    <div class="metric">
+        <small>En attente</small>
+        <strong>{{ stats.pending|default:"2" }}</strong>
+        <span>en cours de vérification</span>
+    </div>
+
+    <div class="metric">
+        <small>Validées</small>
+        <strong>{{ stats.valid|default:"1" }}</strong>
+        <span>ajoutées au catalogue</span>
+    </div>
+
+</div>
+
+
+<!-- LISTE DES CONTRIBUTIONS -->
+
+<section class="card">
+
+    <div class="card-title">
+        <h2>Contributions</h2>
+        <span class="muted">{{ contributions|length|default:"4" }} résultat(s)</span>
+    </div>
+
+    <!-- FILTRES -->
+    <form method="get" class="history-filters">
+
+        <div class="filter-fields">
+
+            <label for="filter-q" class="filter-search">
+                Rechercher
+                <input
+                    type="search"
+                    id="filter-q"
+                    name="q"
+                    value="{{ request.GET.q }}"
+                    placeholder="Espèce, fichier, nom..."
+                >
+            </label>
+
+            <label for="filter-status">
+                Statut
+                <select id="filter-status" name="status">
+                    <option value="">Tous</option>
+                    <option value="pending" {% if request.GET.status == "pending" %}selected{% endif %}>En attente</option>
+                    <option value="valid" {% if request.GET.status == "valid" %}selected{% endif %}>Validé</option>
+                    <option value="bad" {% if request.GET.status == "bad" %}selected{% endif %}>Refusé</option>
+                </select>
+            </label>
+
+            <label for="filter-type">
+                Type de fichier
+                <select id="filter-type" name="data_type">
+                    <option value="">Tous</option>
+                    <option value="genome" {% if request.GET.data_type == "genome" %}selected{% endif %}>Génome (FASTA)</option>
+                    <option value="protein" {% if request.GET.data_type == "protein" %}selected{% endif %}>Protéines (FASTA)</option>
+                    <option value="annotation" {% if request.GET.data_type == "annotation" %}selected{% endif %}>Annotations (GFF3 / GTF)</option>
+                    <option value="csv" {% if request.GET.data_type == "csv" %}selected{% endif %}>Tableau de gènes (CSV)</option>
+                </select>
+            </label>
+
+            <div class="filter-period">
+                <span>Période</span>
+                <div class="period-inputs">
+                    <input type="date" name="date_from" value="{{ request.GET.date_from }}" aria-label="Du">
+                    <span aria-hidden="true">→</span>
+                    <input type="date" name="date_to" value="{{ request.GET.date_to }}" aria-label="Au">
+                </div>
+            </div>
+
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn">Filtrer</button>
+            <a href="{% url 'history' %}" class="btn secondary">Réinitialiser</a>
+        </div>
+
+    </form>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Fichier</th>
+                    <th>Type</th>
+                    <th>Espèce</th>
+                    <th>Contributeur</th>
+                    <th>Statut</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in contributions %}
+                    <tr>
+                        <td>{{ item.date|date:"d/m/Y" }}</td>
+                        <td>
+                            <strong>{{ item.filename }}</strong>
+                            <small>{{ item.origin }}</small>
+                        </td>
+                        <td>{{ item.data_type }}</td>
+                        <td><em>{{ item.species }}</em></td>
+                        <td>
+                            {{ item.contributor_name }}
+                            <small>{{ item.institution }}</small>
+                        </td>
+                        <td>
+                            <span class="status {{ item.status }}">
+                                {{ item.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td>05/12/2026</td>
+                        <td>
+                            <strong>hexemplaris_proteins.faa</strong>
+                            <small>NCBI</small>
+                        </td>
+                        <td>Protéines (FASTA)</td>
+                        <td><em>Hypsibius exemplaris</em></td>
+                        <td>
+                            Contributeur exemple
+                            <small>Université de Bordeaux</small>
+                        </td>
+                        <td><span class="status pending">En attente</span></td>
+                    </tr>
+                    <tr>
+                        <td>03/12/2026</td>
+                        <td>
+                            <strong>rvarieornatus_annotation.gff3</strong>
+                            <small>Ensembl Metazoa</small>
+                        </td>
+                        <td>Annotations (GFF3 / GTF)</td>
+                        <td><em>Ramazzottius varieornatus</em></td>
+                        <td>
+                            Contributeur exemple
+                            <small>Université de Bordeaux</small>
+                        </td>
+                        <td><span class="status valid">Validé</span></td>
+                    </tr>
+                    <tr>
+                        <td>01/12/2026</td>
+                        <td>
+                            <strong>genes_stress.csv</strong>
+                            <small>Laboratoire</small>
+                        </td>
+                        <td>Tableau de gènes (CSV)</td>
+                        <td><em>Hypsibius exemplaris</em></td>
+                        <td>
+                            Contributeur exemple
+                            <small>Université de Bordeaux</small>
+                        </td>
+                        <td><span class="status pending">En attente</span></td>
+                    </tr>
+                    <tr>
+                        <td>28/11/2026</td>
+                        <td>
+                            <strong>genome_test.txt</strong>
+                            <small>—</small>
+                        </td>
+                        <td>Génome (FASTA)</td>
+                        <td><em>Paramacrobiotus metropolitanus</em></td>
+                        <td>
+                            Contributeur exemple
+                            <small>Université de Bordeaux</small>
+                        </td>
+                        <td><span class="status bad">Refusé</span></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

@@ -4,6 +4,14 @@
 {% block title %}Importer des données | TardiGen{% endblock %}
 {% block page_name %}Importer{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/import.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'tardigene/js/import_data.js' %}"></script>
+{% endblock %}
+
 {% block content %}
 
 
@@ -156,15 +164,12 @@
             </label>
 
             <label for="assembly-accession">
-                Numéro d'accession de l'assemblage
-                (facultatif)
-
-            {#data-check-url="{% url 'check_ncbi_accession' %}"#}
-
+                
             <input
                 type="text"
                 id="assembly-accession"
                 name="assembly_accession"
+                data-check-url="{% url 'check_ncbi_accession' %}"
                 placeholder="Ex. GCA_001949185.1"
                 aria-describedby="ncbi-accession-message"
                 disabled

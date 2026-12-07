@@ -1,10 +1,12 @@
-
 {% extends "tardigene/base.html" %}
-
 {% load static %}
 
 {% block title %}Espèces | TardiGen{% endblock %}
 {% block page_name %}Espèces{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/species.css' %}">
+{% endblock %}
 
 {% block content %}
 

@@ -1,0 +1,246 @@
+{% extends "tardigene/base.html" %}
+{% load static %}
+
+{% block title %}Aide | TardiGen{% endblock %}
+{% block page_name %}Aide{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/help.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<!-- EN-TÊTE -->
+
+<div class="intro">
+    <div>
+        <div class="eyebrow">AIDE ET DOCUMENTATION</div>
+
+        <h1>Guide d'utilisation de TardiGen</h1>
+
+        <p>
+            Découvrez les fonctionnalités de la plateforme, les formats de fichiers
+            acceptés et les réponses aux questions les plus fréquentes.
+        </p>
+    </div>
+</div>
+
+
+<!-- PRISE EN MAIN -->
+
+<section class="card">
+
+    <h2>Prise en main</h2>
+
+    <div class="guide-grid">
+
+        <div>
+            <h3>Espèces</h3>
+            <p>
+                Consultez le catalogue des tardigrades : taxonomie,
+                description, assemblages et références scientifiques.
+            </p>
+            <a href="{% url 'species_list' %}" class="link">Voir les espèces →</a>
+        </div>
+
+        <div>
+            <h3>Gènes et fonctions</h3>
+            <p>
+                Recherchez un gène par son nom ou son identifiant
+                et affichez sa position, son brin et sa séquence.
+            </p>
+            <a href="{% url 'gene_list' %}" class="link">Voir les gènes →</a>
+        </div>
+
+        <div>
+            <h3>Comparaison</h3>
+            <p>
+                Sélectionnez plusieurs espèces pour comparer leurs assemblages
+                (taille, N50, GC, BUSCO) et exportez le tableau en CSV.
+            </p>
+            <a href="{% url 'comparison' %}" class="link">Comparer des espèces →</a>
+        </div>
+
+        <div>
+            <h3>Analyse de séquences</h3>
+            <p>
+                Recherchez une séquence dans les génomes avec BLASTn,
+                ou alignez plusieurs séquences avec MAFFT.
+            </p>
+            <a href="{% url 'sequence_analysis' %}" class="link">Analyser une séquence →</a>
+        </div>
+
+        <div>
+            <h3>Importer des données</h3>
+            <p>
+                Proposez un génome, un protéome, une annotation ou un tableau
+                de gènes, en indiquant sa source scientifique.
+            </p>
+            <a href="{% url 'import_data' %}" class="link">Importer un fichier →</a>
+        </div>
+
+        <div>
+            <h3>Historique</h3>
+            <p>
+                Suivez l'état de vos contributions : en attente,
+                validées ou refusées après vérification.
+            </p>
+            <a href="{% url 'history' %}" class="link">Voir l'historique →</a>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- FORMATS ET QUESTIONS -->
+
+<div class="help-columns">
+
+    <section class="card">
+
+        <h2>Formats de fichiers acceptés</h2>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Type de données</th>
+                        <th>Extensions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>Génome (FASTA nucléotidique)</td>
+                        <td>.fna, .fa, .fasta</td>
+                    </tr>
+                    <tr>
+                        <td>Protéines (FASTA)</td>
+                        <td>.faa, .fa, .fasta</td>
+                    </tr>
+                    <tr>
+                        <td>Annotations</td>
+                        <td>.gff3, .gff, .gtf</td>
+                    </tr>
+                    <tr>
+                        <td>Tableau de gènes</td>
+                        <td>.csv</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>Exemple de format FASTA</h3>
+
+        <pre class="help-code">&gt;nom_de_la_sequence description
+ATGGCTAGCTAGGATCCGATCGATCGGATCGA
+TTAGCCGATCGATCGGCTAGCTAGGCTAA</pre>
+
+    </section>
+
+    <section class="card">
+
+        <h2>Questions fréquentes</h2>
+
+        <details>
+            <summary>Quelle différence entre BLASTn et MAFFT ?</summary>
+            <p>
+                BLASTn recherche une séquence dans les génomes de TardiGen
+                et renvoie les régions les plus ressemblantes. MAFFT aligne
+                plusieurs séquences que vous fournissez pour les comparer position par position.
+            </p>
+        </details>
+
+        <details>
+            <summary>Que signifie l'E-value ?</summary>
+            <p>
+                C'est le nombre de résultats aussi bons que l'on attendrait par hasard.
+                Plus elle est proche de 0, plus l'alignement est significatif.
+            </p>
+        </details>
+
+        <details>
+            <summary>Que mesurent le N50 et le score BUSCO ?</summary>
+            <p>
+                Le N50 indique la continuité de l'assemblage : plus il est grand,
+                moins le génome est fragmenté. Le score BUSCO donne le pourcentage
+                de gènes conservés retrouvés complets, et donc la complétude du génome.
+            </p>
+        </details>
+
+        <details>
+            <summary>D'où viennent les données ?</summary>
+            <p>
+                Les assemblages sont récupérés depuis NCBI, Ensembl Metazoa et NGDC-CNCB,
+                ou importés par les biologistes avec leur source scientifique.
+            </p>
+        </details>
+
+        <details>
+            <summary>Pourquoi ma contribution est-elle en attente ?</summary>
+            <p>
+                Chaque fichier importé est vérifié (format, espèce, source)
+                avant d'être ajouté au catalogue. Son statut est visible dans l'historique.
+            </p>
+        </details>
+
+    </section>
+
+</div>
+
+
+<!-- OUTILS ET SOURCES -->
+
+<section class="card">
+
+    <h2>Outils et bases de données utilisés</h2>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Utilisation dans TardiGen</th>
+                    <th>Lien</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td><strong>NCBI Datasets</strong></td>
+                    <td>Assemblages, statistiques et annotations</td>
+                    <td><a href="https://www.ncbi.nlm.nih.gov/datasets/" target="_blank" rel="noopener">ncbi.nlm.nih.gov</a></td>
+                </tr>
+                <tr>
+                    <td><strong>Ensembl Metazoa</strong></td>
+                    <td>Assemblages et protéomes</td>
+                    <td><a href="https://metazoa.ensembl.org" target="_blank" rel="noopener">metazoa.ensembl.org</a></td>
+                </tr>
+                <tr>
+                    <td><strong>NGDC-CNCB (GWH)</strong></td>
+                    <td>Assemblages publiés en Chine</td>
+                    <td><a href="https://ngdc.cncb.ac.cn/gwh/" target="_blank" rel="noopener">ngdc.cncb.ac.cn</a></td>
+                </tr>
+                <tr>
+                    <td><strong>BLAST+</strong></td>
+                    <td>Recherche de séquences (BLASTn)</td>
+                    <td><a href="https://blast.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">blast.ncbi.nlm.nih.gov</a></td>
+                </tr>
+                <tr>
+                    <td><strong>MAFFT</strong></td>
+                    <td>Alignement multiple de séquences</td>
+                    <td><a href="https://mafft.cbrc.jp/alignment/software/" target="_blank" rel="noopener">mafft.cbrc.jp</a></td>
+                </tr>
+                <tr>
+                    <td><strong>OrthoFinder</strong></td>
+                    <td>Familles de gènes (orthogroupes)</td>
+                    <td><a href="https://github.com/davidemms/OrthoFinder" target="_blank" rel="noopener">github.com/davidemms/OrthoFinder</a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

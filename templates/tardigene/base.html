@@ -9,8 +9,9 @@
 
     <title>{% block title %}TardiGen{% endblock %}</title>
 
-    <link rel="stylesheet"
-          href="{% static 'tardigene/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'tardigene/css/base.css' %}">
+    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'tardigene/css/responsive.css' %}">
 </head>
 
 <body>
@@ -184,13 +185,23 @@
                     <b>{% block page_name %}Accueil{% endblock %}</b>
                 </span>
 
-                {% if user.is_authenticated %}
-                    <span>{{ user.username }}</span>
-                {% else %}
-                    <button class="btn" type="button">
-                        Se connecter
-                    </button>
-                {% endif %}
+                <div class="topbar-account">
+                    {% if user.is_authenticated %}
+                        {% if perms.auth.change_user %}
+                            <a href="{% url 'moderation' %}" class="topbar-link">Modération</a>
+                        {% endif %}
+
+                        <span class="topbar-user">{{ user.first_name|default:user.username }}</span>
+
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button class="btn secondary" type="submit">Se déconnecter</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'signup' %}" class="topbar-link">Créer un compte</a>
+                        <a href="{% url 'login' %}" class="btn">Se connecter</a>
+                    {% endif %}
+                </div>
 
             </header>
 
@@ -198,12 +209,21 @@
                 {% block content %}
                 {% endblock %}
             </main>
+            
+            <!-- Messages du site (connexion, validation...) -->
+            {% if messages %}
+                <div class="site-messages">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags }}" role="status">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
 
         </div>
 
     </div>
 
-    <script src="{% static 'tardigene/js/main.js' %}"></script>
+    <script src="{% static 'tardigene/js/common.js' %}"></script>
 
     {% block extra_js %}{% endblock %}
 

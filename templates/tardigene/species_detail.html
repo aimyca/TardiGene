@@ -1,0 +1,189 @@
+{% extends "tardigene/base.html" %}
+{% load static %}
+
+{% block title %}Fiche espèce | TardiGen{% endblock %}
+{% block page_name %}Espèces{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/species.css' %}">
+<link rel="stylesheet" href="{% static 'tardigene/css/genes.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="species-detail-page">
+
+<!-- RETOUR AU CATALOGUE -->
+
+<div class="backline">
+    <a href="{% url 'species_list' %}" class="btn secondary">
+        ← Retour aux espèces
+    </a>
+    <span>Catalogue scientifique / Espèces / Fiche détaillée</span>
+</div>
+
+
+<!-- PRÉSENTATION DE L'ESPÈCE -->
+
+<section class="gene-hero">
+    <span class="badge">Fiche espèce</span>
+
+    <h1><em>{% if species %}{{ species.scientific_name }}{% else %}Hypsibius exemplaris{% endif %}</em></h1>
+
+    <p>
+        {% if species %}{{ species.taxonomy|default:"Taxonomie non renseignée" }}{% else %}Eutardigrada · Parachela · Hypsibiidae{% endif %}
+    </p>
+</section>
+
+
+<!-- INDICATEURS DE L'ASSEMBLAGE PRINCIPAL -->
+
+<div class="metric-grid">
+
+    <div class="metric">
+        <small>Taille du génome</small>
+        <strong>{% if species %}{% if assembly.genome_size_mb %}{{ assembly.genome_size_mb }} Mb{% else %}—{% endif %}{% else %}104,2 Mb{% endif %}</strong>
+    </div>
+
+    <div class="metric">
+        <small>Gènes codants</small>
+        <strong>{% if species %}{{ assembly.genes|default:"—" }}{% else %}—{% endif %}</strong>
+    </div>
+
+    <div class="metric">
+        <small>N50</small>
+        <strong>{% if species %}{% if assembly.n50 %}{{ assembly.n50 }} pb{% else %}—{% endif %}{% else %}342 180 pb{% endif %}</strong>
+    </div>
+
+    <div class="metric">
+        <small>Contenu en GC</small>
+        <strong>{% if species %}{% if assembly.gc %}{{ assembly.gc }} %{% else %}—{% endif %}{% else %}45,5 %{% endif %}</strong>
+    </div>
+
+    <div class="metric">
+        <small>BUSCO complet</small>
+        <strong>{% if species %}{% if assembly.busco %}{{ assembly.busco }} %{% else %}—{% endif %}{% else %}—{% endif %}</strong>
+    </div>
+
+    <div class="metric">
+        <small>Niveau d'assemblage</small>
+        <strong>{% if species %}{{ assembly.assembly_level|default:"—" }}{% else %}Scaffold{% endif %}</strong>
+    </div>
+
+</div>
+
+
+<!-- INFORMATIONS DÉTAILLÉES -->
+
+<div class="gene-columns">
+
+    <div>
+
+        <section class="card">
+            <h2>Description</h2>
+
+            <p>
+                {% if species %}{{ species.description|default:"Aucune description pour le moment." }}{% else %}Espèce modèle de tardigrade d'eau douce, utilisée pour étudier la tolérance à la dessiccation et aux radiations.{% endif %}
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>Assemblages génomiques disponibles</h2>
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Accession</th>
+                            <th>Source</th>
+                            <th>Niveau</th>
+                            <th>Taille (Mb)</th>
+                            <th>N50 (pb)</th>
+                            <th>GC (%)</th>
+                            <th>BUSCO (%)</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in assemblies %}
+                            <tr>
+                                <td><strong>{{ item.id }}</strong></td>
+                                <td>{{ item.get_source_display|default:"—" }}</td>
+                                <td>{{ item.assembly_level|default:"—" }}</td>
+                                <td>{{ item.genome_size_mb|default:"—" }}</td>
+                                <td>{{ item.n50|default:"—" }}</td>
+                                <td>{{ item.gc|default:"—" }}</td>
+                                <td>{{ item.busco|default:"—" }}</td>
+                            </tr>
+                        {% empty %}
+                            {% if species %}
+                                <tr><td colspan="7">Aucun assemblage enregistré pour cette espèce.</td></tr>
+                            {% else %}
+                            <tr>
+                                <td><strong>GCA_002082055.1</strong></td>
+                                <td>NCBI</td>
+                                <td>Scaffold</td>
+                                <td>104,2</td>
+                                <td>342 180</td>
+                                <td>45,5</td>
+                                <td>—</td>
+                            </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <div>
+
+        <section class="card">
+            <h2>Classification</h2>
+
+            <dl>
+                <dt>Nom scientifique</dt>
+                <dd><em>{% if species %}{{ species.scientific_name }}{% else %}Hypsibius exemplaris{% endif %}</em></dd>
+
+                <dt>Nom commun</dt>
+                <dd>{{ species.name|default:"Non renseigné" }}</dd>
+
+                <dt>Taxonomie</dt>
+                <dd>{% if species %}{{ species.taxonomy|default:"Taxonomie non renseignée" }}{% else %}Eutardigrada · Parachela · Hypsibiidae{% endif %}</dd>
+            </dl>
+        </section>
+
+        <section class="card">
+            <h2>Références scientifiques</h2>
+
+            <p>
+                {{ species.references|default:"Aucune référence renseignée pour le moment." }}
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>Explorer TardiGen</h2>
+
+            <p>
+                Comparez cette espèce aux autres tardigrades
+                ou recherchez une séquence dans son génome.
+            </p>
+
+            <div class="actions">
+                <a href="{% url 'comparison' %}" class="btn">
+                    Comparer
+                </a>
+
+                <a href="{% url 'sequence_analysis' %}" class="btn secondary">
+                    Lancer un BLASTn
+                </a>
+            </div>
+        </section>
+
+    </div>
+
+</div>
+
+</div>
+
+{% endblock %}

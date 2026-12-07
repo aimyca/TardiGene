@@ -1,8 +1,13 @@
 
 {% extends "tardigene/base.html" %}
+{% load static %}
 
 {% block title %}Gènes et fonctions | TardiGen{% endblock %}
 {% block page_name %}Gènes et fonctions{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/genes.css' %}">
+{% endblock %}
 
 {% block content %}
 
@@ -47,7 +52,10 @@
 
     <!-- NOMBRE DE RÉSULTATS -->
     <p class="muted">
-        Résultats : {{ genes|length }} gène(s)
+        Résultats : {{ page.paginator.count }} gène(s)
+        {% if page.paginator.num_pages > 1 %}
+            · page {{ page.number }} sur {{ page.paginator.num_pages }}
+        {% endif %}
     </p>
 
     <!-- TABLEAU -->
@@ -57,6 +65,7 @@
                 <tr>
                     <th>Identifiant</th>
                     <th>Nom du gène</th>
+                    <th>Longueur</th>
                     <th>Position début</th>
                     <th>Position fin</th>
                     <th>Brin</th>
@@ -68,22 +77,33 @@
             <tbody>
                 {% for gene in genes %}
                 <tr>
-                    <td>{{ gene.id }}</td>
+                    <td><strong>{{ gene.accession }}</strong></td>
 
                     <td>
-                        <strong>{{ gene.gene_name }}</strong>
+                        {% if gene.display_name %}
+                            {{ gene.display_name }}
+                        {% else %}
+                            <span class="muted">Non annoté</span>
+                        {% endif %}
                     </td>
+
+                    <td>{% if gene.sequence_length %}{{ gene.sequence_length }} {{ gene.length_unit }}{% else %}—{% endif %}</td>
 
                     <td>{{ gene.start|default:"—" }}</td>
                     <td>{{ gene.end|default:"—" }}</td>
                     <td>{{ gene.strand|default:"—" }}</td>
 
                     <td>
-                        {{ gene.protein_accession|default:"—" }}
+                        {% if gene.display_protein_accession %}
+                            <a href="https://www.ncbi.nlm.nih.gov/protein/{{ gene.display_protein_accession }}"
+                               class="link" target="_blank" rel="noopener">{{ gene.display_protein_accession }}</a>
+                        {% else %}
+                            —
+                        {% endif %}
                     </td>
 
                     <td>
-                        <a href="{% url 'gene_detail' gene.id %}" class="link">
+                        <a href="{% url 'gene_detail' gene.id %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="link">
                             Voir la fiche →
                         </a>
                     </td>
@@ -91,7 +111,7 @@
 
                 {% empty %}
                 <tr>
-                    <td colspan="7">
+                    <td colspan="8">
                         Aucun gène trouvé dans le catalogue.
                     </td>
                 </tr>
@@ -99,6 +119,23 @@
             </tbody>
         </table>
     </div>
+
+    <!-- PAGINATION -->
+    {% if page.paginator.num_pages > 1 %}
+        <nav class="pagination" aria-label="Pages de résultats">
+            {% if page.has_previous %}
+                <a href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}page=1" class="btn secondary">« Première</a>
+                <a href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}page={{ page.previous_page_number }}" class="btn secondary">‹ Précédente</a>
+            {% endif %}
+
+            <span class="muted">Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+
+            {% if page.has_next %}
+                <a href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}page={{ page.next_page_number }}" class="btn secondary">Suivante ›</a>
+                <a href="?{% if q %}q={{ q|urlencode }}&amp;{% endif %}page={{ page.paginator.num_pages }}" class="btn secondary">Dernière »</a>
+            {% endif %}
+        </nav>
+    {% endif %}
 
 </section>
 

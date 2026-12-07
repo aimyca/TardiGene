@@ -1,0 +1,130 @@
+/* TARDIGEN - ACCUEIL */
+
+.hero {
+    background: linear-gradient(115deg,#2e234c,#734dbd 68%,#8b64d1);
+    color: #fff;
+    padding: 35px 38px;
+    border-radius: 19px;
+}
+
+.hero h1 {
+    font-size: 36px;
+}
+
+.hero p {
+    color: #f3eefc;
+}
+
+.global-search {
+    display: grid;
+    grid-template-columns: 120px 1fr auto;
+    background: #fff;
+    border-radius: 10px;
+    padding: 6px;
+    margin-top: 18px;
+}
+
+.global-search select,.global-search input {
+    border: 0;
+    outline: 0;
+    padding: 10px 14px;
+    background: #fff;
+    color: #29253f;
+}
+
+.search-results {
+    background: #fff;
+    border-radius: 9px;
+    margin-top: 8px;
+    padding: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.search-results button {
+    border: 0;
+    color: var(--purple);
+    background: #f5f0fd;
+    padding: 7px 10px;
+    border-radius: 7px;
+}
+
+.section-title {
+    margin: 25px 0 15px;
+    font-size: 20px;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 14px;
+}
+
+.feature-card {
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    min-height: 150px;
+    color: #29253f;
+    text-decoration: none;
+    font-weight: 400;
+    align-items: flex-start;
+}
+
+.feature-card:hover {
+    border-color: #a98ae9;
+    transform: translateY(-2px);
+    text-decoration: none;
+}
+
+.feature-card i {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    background: #f0eafd;
+    color: var(--purple);
+    border-radius: 12px;
+    font-style: normal;
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.feature-card span {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+.explore-card {
+    margin-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.feature-card b {
+    color: #29253f;
+    font-weight: 700;
+}
+
+.feature-icon {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    display: block;
+    margin-bottom: 16px;
+}
+
+.feature-card .feature-icon {
+    transition: transform 0.2s ease;
+}
+
+.feature-card:hover .feature-icon {
+    transform: scale(1.08);
+}

@@ -1,8 +1,12 @@
-
 {% extends "tardigene/base.html" %}
+{% load static %}
 
 {% block title %}Comparaison | TardiGen{% endblock %}
 {% block page_name %}Comparaison{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/comparison.css' %}">
+{% endblock %}
 
 {% block content %}
 
@@ -84,10 +88,36 @@
     </div>
 </section>
 
+<!-- GRAPHIQUES PAR CRITÈRE (comparison_criteria.js) -->
+<section class="card">
+    <h2>3. Graphiques par critère</h2>
+
+    <p class="muted">
+        Choisissez les critères à comparer. À partir de 3 critères,
+        un graphique radar résume le profil de chaque espèce.
+    </p>
+
+    <div class="check-grid" id="criteria-selection">
+        {% for key, label in criteria.items %}
+            <label>
+                <input
+                    type="checkbox"
+                    value="{{ key }}"
+                    {% if forloop.counter <= 3 %}checked{% endif %}
+                >
+                {{ label }}
+            </label>
+        {% endfor %}
+    </div>
+
+    <div class="criteria-charts" id="criteria-charts"></div>
+</section>
+
+
 <!-- ANALYSE DES ORTHOGROUPES -->
 <section class="card">
 
-    <h2>3. Analyse des orthogroupes — OrthoFinder</h2>
+    <h2>4. Analyse des orthogroupes — OrthoFinder</h2>
 
     <p>
         Explorez les familles de gènes homologues
@@ -108,5 +138,11 @@
     <div class="heatmap" id="orthogroups-heatmap"></div>
 
 </section>
+
+{% block extra_js %}
+<script src="{% static 'tardigene/js/comparaison.js' %}"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="{% static 'tardigene/js/comparison_criteria.js' %}"></script>
+{% endblock %}
 
 {% endblock %}

@@ -1,9 +1,12 @@
-
 {% extends "tardigene/base.html" %}
 {% load static %}
 
 {% block title %}Accueil | TardiGen{% endblock %}
 {% block page_name %}Accueil{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/home.css' %}">
+{% endblock %}
 
 {% block content %}
 

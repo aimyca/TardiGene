@@ -1,0 +1,301 @@
+/* TARDIGEN - IMPORTATION DES DONNEES */
+
+.steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.steps > * {
+    text-align: center;
+    border: 1px solid #ded7e9;
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.steps b {
+    border-color: #a784e4;
+    background: #f3edfd;
+    color: #6240aa;
+}
+
+.upload {
+    background: #fbf9fe;
+    border: 1px solid #dfd2f5;
+    border-radius: 14px;
+    padding: 20px;
+    margin: 18px 0;
+}
+
+.format-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.format-pills span {
+    border: 1px solid #d8cbea;
+    background: #fff;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.dropzone {
+    min-height: 260px;
+    border: 2px dashed #a984e5;
+    background: #fff;
+    border-radius: 14px;
+    margin-top: 14px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    padding: 20px 15px;
+    padding-top: 20px;
+    padding-bottom: 10px;
+}
+
+.dropzone b {
+    color: #29253f;
+    font-size: 18px;
+}
+
+.dropzone span,.dropzone small {
+    color: #645b7c;
+    font-size: 12px;
+}
+
+.dropzone strong {
+    background: #6b47be;
+    color: #fff;
+    font-size: 11px;
+    padding: 10px 16px;
+    border-radius: 8px;
+}
+
+.dropzone input {
+    display: none;
+}
+
+.rights {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+#existing-species-section[hidden], #new-species-section[hidden] {
+    display: none !important;
+}
+
+.upload-image {
+    width: 75px;
+    height: 75px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 15px;
+    transform: translateY(10px);
+}
+
+/* ----------------------------------------------------------
+   STYLE DES CHAMPS DU FORMULAIRE
+   ---------------------------------------------------------- */
+
+#import-form input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),
+#import-form select,
+#import-form textarea {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #29253f;
+}
+
+#import-form input::placeholder,
+#import-form textarea::placeholder {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    color: #77717f;
+    opacity: 1;
+}
+
+#import-form select option {
+    font-size: 13px;
+    font-weight: 400;
+}
+
+#import-form .form-grid label,
+#import-form .species-mode-title {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+#new-species-name::placeholder {
+    font-style: italic;
+}
+
+/* ----------------------------------------------------------
+   CHOIX ENTRE ESPECE EXISTANTE ET NOUVELLE ESPECE
+   ---------------------------------------------------------- */
+
+.species-mode-group {
+    margin: 16px 0;
+}
+
+.species-mode-title {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.species-mode-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.species-mode-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid #dcd5e9;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.species-mode-option input[type="radio"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--purple);
+    flex-shrink: 0;
+}
+
+.species-mode-option:has(input:checked) {
+    border-color: #a784e4;
+    background: #faf7ff;
+}
+
+.species-mode-option:hover {
+    border-color: #a784e4;
+}
+
+#existing-species-section[hidden],
+#new-species-section[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 620px) {
+    .species-mode-options {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ----------------------------------------------------------
+   MASQUAGE DES MESSAGES
+   ---------------------------------------------------------- */
+
+#import-message[hidden],
+#species-check-message[hidden],
+#ncbi-accession-message[hidden] {
+    display: none;
+}
+
+
+/* ----------------------------------------------------------
+   CHOIX ENTRE ESPECE EXISTANTE ET NOUVELLE ESPECE
+   ---------------------------------------------------------- */
+
+.species-mode-group {
+    margin: 16px 0;
+}
+
+.species-mode-title {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.species-mode-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.species-mode-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid #dcd5e9;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.species-mode-option input[type="radio"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--purple);
+    flex-shrink: 0;
+}
+
+.species-mode-option:has(input:checked) {
+    border-color: #a784e4;
+    background: #faf7ff;
+}
+
+.species-mode-option:hover {
+    border-color: #a784e4;
+}
+
+#existing-species-section[hidden],
+#new-species-section[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 620px) {
+    .species-mode-options {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* BOUTON « CHOISIR UN FICHIER » DE L'IMPORT */
+
+.dropzone strong {
+    background: #f0e9fd;
+    border: 1px solid #e0d4f4;
+    color: #5d39a9;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.dropzone:hover strong,
+.dropzone:focus-within strong {
+    background: #6b47be;
+    border-color: #6b47be;
+    color: #fff;
+}
+
+.dropzone {
+    cursor: pointer;
+}

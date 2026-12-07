@@ -1,0 +1,55 @@
+/* TARDIGEN - AIDE ET DOCUMENTATION */
+
+.guide-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.guide-grid > div {
+    border: 1px solid #e4deec;
+    border-radius: 13px;
+    padding: 17px;
+}
+
+.guide-grid p {
+    color: #4f4a5e;
+    font-size: 12px;
+    min-height: 38px;
+}
+
+.help-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+
+.guide-grid h3 {
+    margin-top: 0;
+}
+
+.help-code {
+    padding: 14px;
+    background: #f8f6fc;
+    border: 1px solid #e2ddec;
+    border-radius: 10px;
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-x: auto;
+    margin: 0;
+}
+
+.help-columns details:first-of-type {
+    margin-top: 0;
+}
+
+.help-columns details {
+    margin-top: 10px;
+}
+
+.help-columns details p {
+    margin: 10px 0 0;
+    color: #4f4a5e;
+}

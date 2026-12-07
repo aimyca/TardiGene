@@ -1,0 +1,92 @@
+/* TARDIGEN - CATALOGUE DES ESPECES */
+
+.species-layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 16px;
+    align-items: start;
+}
+
+.species-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.species-list button {
+    border: 1px solid #e2dced;
+    padding: 13px;
+    border-radius: 10px;
+    background: #fff;
+    text-align: left;
+    color: #493c70;
+}
+
+.species-list button.selected {
+    background: #f4effc;
+    border-color: #ae8cec;
+}
+
+.species-list small,.species-list em {
+    display: block;
+}
+
+.species-detail .detail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.species-detail h2 {
+    margin-top: 18px;
+}
+
+.species-list form {
+    width: 100%;
+}
+
+.species-item {
+    display: block;
+    padding: 13px;
+    border: 1px solid #e2dced;
+    border-radius: 10px;
+    color: #493c70;
+    text-decoration: none;
+    font-weight: 400;
+}
+
+.species-item:hover {
+    background: #f4effc;
+    border-color: #ae8cec;
+}
+
+.species-item em, .species-item small {
+    display: block;
+}
+
+.species-item small {
+    margin-top: 5px;
+    color: #706c7f;
+}
+
+/* BOUTON AJOUTER UNE ESPÈCE */
+
+.btn-add-species {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.btn-icon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+/* PAGE FICHE ESPECE : tableau */
+
+.species-detail-page .gene-columns > div {
+    min-width: 0;
+}

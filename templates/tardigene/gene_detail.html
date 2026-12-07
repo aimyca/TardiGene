@@ -1,14 +1,19 @@
 
 {% extends "tardigene/base.html" %}
+{% load static %}
 
 {% block title %}Fiche du gène | TardiGen{% endblock %}
 {% block page_name %}Gènes et fonctions{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/genes.css' %}">
+{% endblock %}
 
 {% block content %}
 
 <!-- RETOUR AU CATALOGUE -->
 <div class="backline">
-    <a href="{% url 'gene_list' %}" class="btn secondary">
+    <a href="{% url 'gene_list' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="btn secondary">
         ← Retour aux résultats
     </a>
     <span>Catalogue scientifique / Gènes / Fiche détaillée</span>
@@ -18,7 +23,7 @@
 <section class="gene-hero">
     <span class="badge">Fiche génétique</span>
 
-    <h1>{{ gene.gene_name }}</h1>
+    <h1>{{ gene.display_name|default:gene.accession }}</h1>
 
     <p>
         Informations génomiques disponibles pour ce gène.
@@ -30,13 +35,18 @@
 
     <div class="metric">
         <small>Identifiant du gène</small>
-        <strong>{{ gene.id }}</strong>
+        <strong>{{ gene.accession }}</strong>
     </div>
 
     <div class="metric">
         <small>Accession protéique</small>
         <strong>
-            {{ gene.protein_accession|default:"Non renseignée" }}
+            {% if gene.display_protein_accession %}
+                <a href="https://www.ncbi.nlm.nih.gov/protein/{{ gene.display_protein_accession }}"
+                   class="link" target="_blank" rel="noopener">{{ gene.display_protein_accession }}</a>
+            {% else %}
+                Non renseignée
+            {% endif %}
         </strong>
     </div>
 
@@ -57,10 +67,23 @@
 
             <dl>
                 <dt>Nom du gène</dt>
-                <dd>{{ gene.gene_name }}</dd>
+                <dd>{{ gene.display_name|default:"Non annoté" }}</dd>
 
                 <dt>Identifiant</dt>
-                <dd>{{ gene.id }}</dd>
+                <dd>{{ gene.accession }}</dd>
+
+                <dt>En-tête FASTA d'origine</dt>
+                <dd>{{ gene.gene_id }}</dd>
+
+                <dt>Longueur de la séquence</dt>
+                <dd>
+                    {% if gene.sequence_length %}
+                        {{ gene.sequence_length }}
+                        {% if gene.sequence_type == "protein" %}acides aminés{% elif gene.sequence_type == "nucleotide" %}paires de bases{% endif %}
+                    {% else %}
+                        Non renseignée
+                    {% endif %}
+                </dd>
 
                 <dt>Position de début</dt>
                 <dd>{{ gene.start|default:"Non renseignée" }}</dd>
@@ -73,13 +96,17 @@
 
                 <dt>Accession protéique</dt>
                 <dd>
-                    {{ gene.protein_accession|default:"Non renseignée" }}
+                    {{ gene.display_protein_accession|default:"Non renseignée" }}
                 </dd>
             </dl>
         </section>
 
         <section class="card">
-            <h2>Séquence biologique</h2>
+            <h2>
+                {% if gene.sequence_type == "protein" %}Séquence protéique
+                {% elif gene.sequence_type == "nucleotide" %}Séquence nucléotidique
+                {% else %}Séquence biologique{% endif %}
+            </h2>
 
             {% if gene.seq and gene.seq != "NA" %}
                 <pre class="sequence-box">{{ gene.seq }}</pre>
