@@ -10,6 +10,10 @@
 <link rel="stylesheet" href="{% static 'tardigene/css/genes.css' %}">
 {% endblock %}
 
+{% block extra_js %}
+<script src="{% static 'tardigene/js/genes.js' %}"></script>
+{% endblock %}
+
 {% block content %}
 
 <!-- EN-TÊTE -->
@@ -28,12 +32,20 @@
     </div>
 </div>
 
-<!-- GÈNES D'INTÉRÊT (page 1, sans recherche) -->
+<!-- GÈNES D'INTÉRÊT (page 1 ; filtrés par la recherche s'il y en a une) -->
 {% if show_genes_of_interest %}
 <section class="card goi-card">
 
-    <div class="eyebrow">TOLÉRANCE AUX STRESS</div>
+    <div class="eyebrow">GÈNES D'INTÉRÊT</div>
     <h2>Gènes d'intérêt chez les tardigrades</h2>
+
+    <!-- Filter tabs by stress category: shown by genes.js (without JavaScript, every row stays visible) -->
+    <div class="goi-tabs" role="group" aria-label="Filtrer par catégorie de stress" hidden>
+        <button type="button" class="btn secondary active" data-category="" aria-pressed="true">Tous</button>
+        {% for category in goi_categories %}
+            <button type="button" class="btn secondary" data-category="{{ category.slug }}" aria-pressed="false">{{ category.label }}</button>
+        {% endfor %}
+    </div>
 
     <div class="table-scroll">
         <table class="goi-table">
@@ -49,7 +61,7 @@
 
             <tbody>
                 {% for row in goi_rows %}
-                <tr>
+                <tr data-category="{{ row.gene.category_slug }}">
                     <td>
                         <strong>{{ row.gene.name }}</strong>
                         <small class="goi-type">{{ row.gene.kind }}</small>
@@ -67,11 +79,9 @@
 
                             {% if row.function.rest %}
                                 <details class="goi-more">
-                                    <summary>
-                                        <span class="goi-more-open">Lire la suite</span>
-                                        <span class="goi-more-close">Réduire</span>
-                                    </summary>
+                                    <summary>Lire la suite ↓</summary>
                                     <span lang="en">{{ row.function.rest|pubmed_links }}</span>
+                                    <button type="button" class="link goi-more-close">Réduire ↑</button>
                                 </details>
                             {% endif %}
 
@@ -215,7 +225,11 @@
                 {% empty %}
                 <tr>
                     <td colspan="8">
-                        Aucun gène trouvé dans le catalogue.
+                        {% if show_genes_of_interest %}
+                            Aucun gène correspondant dans les données importées.
+                        {% else %}
+                            Aucun gène trouvé dans le catalogue.
+                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}

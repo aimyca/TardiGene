@@ -80,9 +80,9 @@ def gene_function(gene, functions):
     }
 
 
-def catalogue_with_detection(results, functions=None):
+def catalogue_with_detection(results, functions=None, genes=GENES_OF_INTEREST):
     """
-    One row per gene of interest for the gene list page:
+    One row per gene of interest (all of them, or the given genes) for the gene list page:
     {"gene": GeneOfInterest, "detected_in": [species names] or None,
      "function": UniProt role (see gene_function) or None}.
     detected_in is None when detection was never run.
@@ -91,7 +91,7 @@ def catalogue_with_detection(results, functions=None):
         functions = load_reference_functions()
 
     rows = []
-    for gene in GENES_OF_INTEREST:
+    for gene in genes:
         detected_in = None
         if results is not None:
             detected_in = sorted(

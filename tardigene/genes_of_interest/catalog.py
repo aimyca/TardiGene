@@ -22,6 +22,7 @@ and homologues are searched in the TardiGen genomes by
     python manage.py detect_genes_of_interest
 """
 
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Tuple
@@ -34,6 +35,9 @@ REFERENCE_FASTA = PACKAGE_DIR / "reference_proteins.fasta"
 
 # UniProt "Function" text of each gene (JSON tracked by git, written by fetch_genes_of_interest)
 REFERENCE_FUNCTIONS = PACKAGE_DIR / "reference_functions.json"
+
+# Stress categories, in display order (one filter tab each on the gene list page)
+STRESS_CATEGORIES = ("Radiations", "Dessiccation", "Stress oxydatif", "Chaleur")
 
 PUBMED_SEARCH_URL = "https://pubmed.ncbi.nlm.nih.gov/?term="
 UNIPROT_ENTRY_URL = "https://www.uniprot.org/uniprotkb/{}/entry"
@@ -48,6 +52,7 @@ class GeneOfInterest:
     slug: str                       # stable key used in the detection JSON
     name: str                       # displayed name
     kind: str                       # "Protéine", "Famille de protéines", ...
+    category: str                   # one of STRESS_CATEGORIES
     documented_species: Tuple[str, ...]
     pubmed_query: str
     uniprot_accessions: Tuple[str, ...] = field(default_factory=tuple)
@@ -55,6 +60,11 @@ class GeneOfInterest:
     @property
     def pubmed_url(self):
         return PUBMED_SEARCH_URL + quote_plus(self.pubmed_query)
+
+    @property
+    def category_slug(self):
+        """'Stress oxydatif' -> 'stress-oxydatif' (used by the filter tabs)."""
+        return category_slug(self.category)
 
     @property
     def has_reference(self):
@@ -67,6 +77,7 @@ GENES_OF_INTEREST = (
         slug="dsup",
         name="Dsup",
         kind="Protéine",
+        category="Radiations",
         documented_species=("Ramazzottius varieornatus",),
         pubmed_query="Dsup AND tardigrade",
         uniprot_accessions=("P0DOW4",),
@@ -75,6 +86,7 @@ GENES_OF_INTEREST = (
         slug="cahs",
         name="CAHS",
         kind="Famille de protéines",
+        category="Dessiccation",
         documented_species=("Ramazzottius varieornatus", "Hypsibius exemplaris"),
         pubmed_query="CAHS AND tardigrade",
         uniprot_accessions=(
@@ -88,6 +100,7 @@ GENES_OF_INTEREST = (
         slug="sahs",
         name="SAHS",
         kind="Famille de protéines",
+        category="Dessiccation",
         documented_species=("Ramazzottius varieornatus",),
         pubmed_query="SAHS AND tardigrade",
         # Ramazzottius varieornatus: SAHS1, SAHS2
@@ -97,6 +110,7 @@ GENES_OF_INTEREST = (
         slug="doda1",
         name="DODA1",
         kind="Gène",
+        category="Stress oxydatif",
         documented_species=("Hypsibius henanensis",),
         pubmed_query="DODA1 AND tardigrade",
         # No UniProt entry for H. henanensis: displayed without detection
@@ -105,6 +119,7 @@ GENES_OF_INTEREST = (
         slug="trid1",
         name="TRID1",
         kind="Protéine",
+        category="Radiations",
         documented_species=("Hypsibius henanensis",),
         pubmed_query="TRID1 AND tardigrade",
         # No UniProt entry for H. henanensis: displayed without detection
@@ -113,6 +128,7 @@ GENES_OF_INTEREST = (
         slug="heat_soluble",
         name="Protéines thermosolubles",
         kind="Groupe de protéines",
+        category="Chaleur",
         documented_species=("Echiniscus testudo",),
         pubmed_query='"heat soluble" AND "Echiniscus testudo"',
         # A group of proteins, not a single reference: displayed without detection
@@ -136,3 +152,31 @@ def accession_to_gene():
     """{UniProt accession: gene slug}."""
     return {accession: gene.slug
             for gene in GENES_OF_INTEREST for accession in gene.uniprot_accessions}
+
+
+def normalize(text):
+    """Lower case, no accents, single spaces: 'Protéines  THERMO' -> 'proteines thermo'."""
+    decomposed = unicodedata.normalize("NFKD", text or "")
+    without_accents = "".join(char for char in decomposed if not unicodedata.combining(char))
+    return " ".join(without_accents.casefold().split())
+
+
+def category_slug(category):
+    return normalize(category).replace(" ", "-")
+
+
+def gene_matches(gene, query):
+    """
+    True if the query is found in the name, the type, the stress category or a
+    documented species (case and accents ignored).
+    """
+    needle = normalize(query)
+    if not needle:
+        return False
+    fields = (gene.name, gene.kind, gene.category) + tuple(gene.documented_species)
+    return any(needle in normalize(value) for value in fields)
+
+
+def search_genes(query):
+    """Genes of the catalogue matching a search, in catalogue order."""
+    return [gene for gene in GENES_OF_INTEREST if gene_matches(gene, query)]

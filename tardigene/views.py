@@ -11,6 +11,8 @@ from django.db.models import Q
 from .models import Record, Gene, Assembly
 from .comparison import CRITERIA, to_mb
 from .bioinformatics import analysis
+from .gene_sheet import build_gene_sheet
+from .genes_of_interest.catalog import GENES_OF_INTEREST, STRESS_CATEGORIES, category_slug, search_genes
 from .genes_of_interest.results import (
     catalogue_with_detection, load_detection_results, species_report,
 )
@@ -106,8 +108,12 @@ def gene_list(request):
     # 50 gènes par page
     page = Paginator(genes, 50).get_page(request.GET.get("page"))
 
-    # Genes of interest: only on the first page, without search
-    show_goi = not q and page.number == 1
+    # Genes of interest (first page only): the whole catalogue without search,
+    # otherwise only the genes whose name, type or documented species match
+    goi_genes = []
+    if page.number == 1:
+        goi_genes = search_genes(q) if q else list(GENES_OF_INTEREST)
+    show_goi = bool(goi_genes)
     goi_results = load_detection_results() if show_goi else None
 
     # Envoyer les données au template HTML
@@ -117,8 +123,14 @@ def gene_list(request):
         "q": q,
         "show_genes_of_interest": show_goi,
         "goi_detection_available": goi_results is not None,
-        "goi_rows": catalogue_with_detection(goi_results) if show_goi else [],
+        "goi_rows": catalogue_with_detection(goi_results, genes=goi_genes) if show_goi else [],
         "goi_thresholds": goi_results["thresholds"] if goi_results else None,
+        # One filter tab per stress category present in the displayed genes
+        "goi_categories": [
+            {"label": category, "slug": category_slug(category)}
+            for category in STRESS_CATEGORIES
+            if any(gene.category == category for gene in goi_genes)
+        ],
         # Species with a detail page (a BLAST database name may not be in the catalogue)
         "known_species": set(Record.objects.values_list("scientific_name", flat=True)) if show_goi else set(),
     })
@@ -127,9 +139,11 @@ def gene_list(request):
 def gene_detail(request, gene_id):
     gene = get_object_or_404(Gene, pk=gene_id)
 
-    return render(request, "tardigene/gene_detail.html", {
-        "gene": gene,
-    })
+    # Only the values that exist, plus one list of what is missing
+    context = {"gene": gene}
+    context.update(build_gene_sheet(gene))
+
+    return render(request, "tardigene/gene_detail.html", context)
 
 # Comparaison des espèces
 

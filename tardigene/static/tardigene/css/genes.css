@@ -40,6 +40,22 @@
     grid-template-columns: repeat(3,1fr);
 }
 
+/* Gene page without a known species: two cards */
+.metric-grid.two {
+    grid-template-columns: repeat(2,1fr);
+}
+
+@media (max-width: 620px) {
+    .metric-grid.two {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Gene page: one discreet line listing the missing fields */
+.gene-missing {
+    margin: 12px 0 0;
+}
+
 .gene-columns {
     display: grid;
     grid-template-columns: 1.65fr 1fr;
@@ -110,6 +126,68 @@ dt {
     white-space: pre-wrap;
     max-height: 350px;
     overflow: auto;
+}
+
+
+/* Gene page: numbered sequence (60 letters per line) */
+.sequence-box.numbered {
+    white-space: pre;
+    overflow-wrap: normal;
+}
+
+.seq-pos {
+    color: #a39cb8;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Gene page: Copy / Download FASTA buttons above the sequence */
+.sequence-actions[hidden] {
+    display: none;
+}
+
+.sequence-actions .btn {
+    background: #f0e9fd;
+    border: 1px solid #e0d4f4;
+    color: #5d39a9;
+    font-size: 12px;
+    padding: 8px 14px;
+    cursor: pointer;
+}
+
+.sequence-actions .btn:hover,
+.sequence-actions .btn:focus-visible {
+    background: #6b47be;
+    border-color: #6b47be;
+    color: #fff;
+}
+
+.sequence-actions a.btn {
+    text-decoration: none;
+}
+
+.blast-note {
+    margin: 8px 0 0;
+}
+
+.sequence-actions .message {
+    margin: 0;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+/* Gene page: "Voir sur NCBI" in the purple banner */
+.gene-hero .actions {
+    margin: 14px 0 0;
+}
+
+.gene-hero .btn.secondary {
+    border-color: #fff;
+}
+
+.gene-hero .btn.secondary:hover,
+.gene-hero .btn.secondary:focus-visible {
+    background: #f0e9fd;
 }
 
 
@@ -200,17 +278,30 @@ dt {
     font-style: italic;
 }
 
-/* Role from UniProt: first sentence, then "Lire la suite" (details/summary, no reload) */
+/* Role from UniProt: first sentence, then "Lire la suite ↓" (details/summary, no reload).
+   Collapsed: a small text link, styled like the "UniProt" link of "Source : UniProt".
+   Expanded: the light purple box of the global details style, "Réduire ↑" at the bottom.
+   genes.js adds .goi-js to the section: without JavaScript the summary stays visible. */
 
-.goi-more {
+.goi-more:not([open]) {
+    border: 0;
+    background: none;
+    padding: 0;
     margin-top: 4px;
 }
 
-.goi-more summary {
-    cursor: pointer;
-    color: var(--purple);
+.goi-more[open] {
+    margin-top: 6px;
+}
+
+.goi-more summary,
+.goi-more .goi-more-close {
+    display: inline;
+    color: #653db1;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
     list-style: none;
 }
 
@@ -219,21 +310,27 @@ dt {
 }
 
 .goi-more summary:hover,
-.goi-more summary:focus-visible {
-    text-decoration: underline;
+.goi-more summary:focus-visible,
+.goi-more .goi-more-close:hover,
+.goi-more .goi-more-close:focus-visible {
+    color: #5635a2;
 }
 
-.goi-more .goi-more-close,
-.goi-more[open] .goi-more-open {
+.goi-more .goi-more-close {
+    display: none;
+    margin-top: 8px;
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+}
+
+.goi-js .goi-more[open] > summary {
     display: none;
 }
 
-.goi-more[open] .goi-more-close {
-    display: inline;
-}
-
-.goi-more[open] summary {
-    margin-bottom: 4px;
+.goi-js .goi-more[open] .goi-more-close {
+    display: block;
 }
 
 .goi-source {
@@ -241,4 +338,34 @@ dt {
     margin-top: 6px;
     color: var(--muted);
     font-size: 11px;
+}
+
+
+/* FILTER TABS BY STRESS CATEGORY (same look as the analysis page tabs) */
+
+.goi-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 14px;
+}
+
+.goi-tabs[hidden] {
+    display: none;
+}
+
+.goi-tabs .btn {
+    font-size: 12px;
+    padding: 8px 14px;
+}
+
+.goi-tabs .btn.secondary:hover {
+    background: #f0e9fd;
+}
+
+.goi-tabs .btn.active,
+.goi-tabs .btn.active:hover {
+    background: var(--purple);
+    border-color: var(--purple);
+    color: #fff;
 }

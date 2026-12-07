@@ -166,6 +166,24 @@ document.addEventListener("DOMContentLoaded", function () {
         switchAnalysis(
             tabs && tabs.dataset.initialTab === "mafft" ? "mafft" : "blast"
         );
+
+        // Sequence sent by a gene page ("Lancer un BLAST avec cette séquence"):
+        // read once, then removed so it does not come back on the next visit
+        const blastSequence = document.getElementById("blast-sequence");
+        let pendingQuery = null;
+
+        try {
+            pendingQuery = sessionStorage.getItem("tardigen-blast-query");
+            sessionStorage.removeItem("tardigen-blast-query");
+        } catch (error) {
+            pendingQuery = null;
+        }
+
+        if (pendingQuery && blastSequence && !blastSequence.value.trim()) {
+            blastSequence.value = pendingQuery;
+            switchAnalysis("blast");
+            blastSequence.focus();
+        }
     }
 
 

@@ -9,6 +9,10 @@
 <link rel="stylesheet" href="{% static 'tardigene/css/genes.css' %}">
 {% endblock %}
 
+{% block extra_js %}
+<script src="{% static 'tardigene/js/gene_detail.js' %}"></script>
+{% endblock %}
+
 {% block content %}
 
 <!-- RETOUR AU CATALOGUE -->
@@ -28,32 +32,45 @@
     <p>
         Informations génomiques disponibles pour ce gène.
     </p>
+
+    {% if ncbi_url %}
+        <div class="actions">
+            <a href="{{ ncbi_url }}" class="btn secondary" target="_blank" rel="noopener">Voir sur NCBI ↗</a>
+        </div>
+    {% endif %}
 </section>
 
-<!-- INDICATEURS PRINCIPAUX -->
-<div class="metric-grid three">
+<!-- INDICATEURS PRINCIPAUX (species card only when the species is known) -->
+<div class="metric-grid {% if species %}three{% else %}two{% endif %}">
 
     <div class="metric">
-        <small>Identifiant du gène</small>
-        <strong>{{ gene.accession }}</strong>
+        <small>Longueur</small>
+        <strong>{% if gene.sequence_length %}{{ gene.sequence_length }} {{ gene.length_unit }}{% else %}—{% endif %}</strong>
     </div>
 
     <div class="metric">
         <small>Accession protéique</small>
         <strong>
-            {% if gene.display_protein_accession %}
-                <a href="https://www.ncbi.nlm.nih.gov/protein/{{ gene.display_protein_accession }}"
-                   class="link" target="_blank" rel="noopener">{{ gene.display_protein_accession }}</a>
+            {% if protein_url %}
+                <a href="{{ protein_url }}" class="link" target="_blank" rel="noopener">{{ gene.display_protein_accession }}</a>
             {% else %}
                 Non renseignée
             {% endif %}
         </strong>
     </div>
 
+    {% if species %}
     <div class="metric">
-        <small>Brin</small>
-        <strong>{{ gene.strand|default:"Non renseigné" }}</strong>
+        <small>Espèce</small>
+        <strong>
+            {% if species.url %}
+                <a href="{{ species.url }}" class="link"><em>{{ species.name }}</em></a>
+            {% else %}
+                <em>{{ species.name }}</em>
+            {% endif %}
+        </strong>
     </div>
+    {% endif %}
 
 </div>
 
@@ -65,40 +82,23 @@
         <section class="card">
             <h2>Identification du gène</h2>
 
+            <!-- Only the fields that have a value -->
             <dl>
-                <dt>Nom du gène</dt>
-                <dd>{{ gene.display_name|default:"Non annoté" }}</dd>
-
-                <dt>Identifiant</dt>
-                <dd>{{ gene.accession }}</dd>
-
-                <dt>En-tête FASTA d'origine</dt>
-                <dd>{{ gene.gene_id }}</dd>
-
-                <dt>Longueur de la séquence</dt>
-                <dd>
-                    {% if gene.sequence_length %}
-                        {{ gene.sequence_length }}
-                        {% if gene.sequence_type == "protein" %}acides aminés{% elif gene.sequence_type == "nucleotide" %}paires de bases{% endif %}
-                    {% else %}
-                        Non renseignée
-                    {% endif %}
-                </dd>
-
-                <dt>Position de début</dt>
-                <dd>{{ gene.start|default:"Non renseignée" }}</dd>
-
-                <dt>Position de fin</dt>
-                <dd>{{ gene.end|default:"Non renseignée" }}</dd>
-
-                <dt>Brin</dt>
-                <dd>{{ gene.strand|default:"Non renseigné" }}</dd>
-
-                <dt>Accession protéique</dt>
-                <dd>
-                    {{ gene.display_protein_accession|default:"Non renseignée" }}
-                </dd>
+                {% for item in identification %}
+                    <dt>{{ item.label }}</dt>
+                    <dd>
+                        {% if item.url %}
+                            <a href="{{ item.url }}" class="link" target="_blank" rel="noopener">{{ item.value }}</a>
+                        {% else %}
+                            {{ item.value }}
+                        {% endif %}
+                    </dd>
+                {% endfor %}
             </dl>
+
+            {% if missing %}
+                <p class="gene-missing"><small class="muted">Non disponible pour ce gène : {{ missing|join:", " }}.</small></p>
+            {% endif %}
         </section>
 
         <section class="card">
@@ -108,8 +108,26 @@
                 {% else %}Séquence biologique{% endif %}
             </h2>
 
-            {% if gene.seq and gene.seq != "NA" %}
-                <pre class="sequence-box">{{ gene.seq }}</pre>
+            {% if sequence_data %}
+                <!-- Copy / download buttons: shown by gene_detail.js -->
+                <div class="actions sequence-actions" hidden>
+                    <button type="button" class="btn secondary" data-sequence-action="copy">Copier</button>
+                    <button type="button" class="btn secondary" data-sequence-action="download">Télécharger FASTA</button>
+                    {% if gene.sequence_type == "nucleotide" %}
+                        <a href="{% url 'sequence_analysis' %}" class="btn secondary" data-sequence-action="blast">Lancer un BLAST avec cette séquence</a>
+                    {% endif %}
+                    <span class="message sequence-message" role="status" hidden></span>
+                </div>
+
+                <!-- 60 letters per line; the positions cannot be selected, so a manual copy keeps only the sequence -->
+                <pre class="sequence-box numbered">{% for line in sequence_lines %}<span class="seq-pos" aria-hidden="true">{{ line.position }} </span>{{ line.letters }}{% if not forloop.last %}
+{% endif %}{% endfor %}</pre>
+
+                {% if gene.sequence_type != "nucleotide" %}
+                    <p class="blast-note"><small class="muted">BLASTn ne s'applique qu'aux séquences nucléotidiques.</small></p>
+                {% endif %}
+
+                {{ sequence_data|json_script:"gene-sequence-data" }}
             {% else %}
                 <div class="note">
                     Aucune séquence disponible pour ce gène.
@@ -124,25 +142,12 @@
         <section class="card">
             <h2>Origine biologique</h2>
 
-            <h3>Génome associé</h3>
-
-            <p>
-                {% if gene.genome_id %}
-                    {{ gene.genome_id.name }}
-                {% else %}
-                    Non renseigné
-                {% endif %}
-            </p>
-
-            <h3>Transcriptome associé</h3>
-
-            <p>
-                {% if gene.transcriptome_id %}
-                    {{ gene.transcriptome_id.name }}
-                {% else %}
-                    Non renseigné
-                {% endif %}
-            </p>
+            {% for item in origin %}
+                <h3>{{ item.label }}</h3>
+                <p>{{ item.value }}</p>
+            {% empty %}
+                <p class="muted">Origine non renseignée</p>
+            {% endfor %}
         </section>
 
         <section class="card">
