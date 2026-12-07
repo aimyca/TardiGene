@@ -82,10 +82,10 @@
             <p>{{ selected_species.description }}</p>
 
             <h2>Taxonomie</h2>
-            <p>{{ selected_species.taxonomy }}</p>
+            <p>{{ selected_species.taxonomy|default:"Non renseignée" }}</p>
 
             <h2>Références scientifiques</h2>
-            <p>{{ selected_species.references }}</p>
+            <p>{{ selected_species.references|default:"Aucune référence renseignée pour le moment." }}</p>
 
             <div class="actions">
                 <a href="{% url 'species_detail' %}?species={{ selected_species.scientific_name|urlencode }}" class="btn">

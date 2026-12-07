@@ -1,5 +1,6 @@
 {% extends "tardigene/base.html" %}
 {% load static %}
+{% load number_tags %}
 
 {% block title %}Analyse de séquences | TardiGen{% endblock %}
 {% block page_name %}Analyse de séquences{% endblock %}
@@ -195,10 +196,10 @@
                                     {% endif %}
                                 </td>
                                 <td><strong>{{ hit.pident|floatformat:1 }}</strong></td>
-                                <td>{{ hit.length }}</td>
+                                <td>{{ hit.length|thousands }}</td>
                                 <td>{{ hit.qcovhsp|floatformat:0 }}</td>
                                 <td>{% if hit.evalue == 0 %}&lt; 1e-180{% else %}{{ hit.evalue|stringformat:".2e" }}{% endif %}</td>
-                                <td>{{ hit.bitscore|floatformat:1 }}</td>
+                                <td>{{ hit.bitscore|floatformat:1|thousands }}</td>
                                 <td>{{ hit.sstart }} – {{ hit.send }}</td>
                                 <td>{{ hit.strand_label }}</td>
                             </tr>
@@ -270,7 +271,7 @@
         <h2 class="results-title">Alignement</h2>
 
         <p class="muted">
-            {{ alignment.rows|length }} séquences · {{ alignment.length }} positions
+            {{ alignment.rows|length }} séquences · {{ alignment.length|thousands }} positions
             {% if alignment.truncated %}
                 · affichage des {{ alignment.shown }} premières positions
             {% endif %}

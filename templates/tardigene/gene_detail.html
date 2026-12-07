@@ -1,6 +1,7 @@
 
 {% extends "tardigene/base.html" %}
 {% load static %}
+{% load number_tags %}
 
 {% block title %}Fiche du gène | TardiGen{% endblock %}
 {% block page_name %}Gènes et fonctions{% endblock %}
@@ -45,7 +46,7 @@
 
     <div class="metric">
         <small>Longueur</small>
-        <strong>{% if gene.sequence_length %}{{ gene.sequence_length }} {{ gene.length_unit }}{% else %}—{% endif %}</strong>
+        <strong>{% if gene.sequence_length %}{{ gene.sequence_length|thousands }} {{ gene.length_unit }}{% else %}—{% endif %}</strong>
     </div>
 
     <div class="metric">

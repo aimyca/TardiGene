@@ -77,18 +77,18 @@ document.addEventListener("DOMContentLoaded", function () {
                 const row = document.createElement("tr");
 
                 [
-                    assembly.species,
-                    assembly.id,
-                    assembly.classe,
-                    assembly.genes,
-                    assembly.proteins,
-                    assembly.gc,
-                    assembly.n50,
-                    assembly.busco
-                ].forEach(value => {
+                    formatValue(assembly.species),
+                    formatValue(assembly.id),
+                    formatValue(assembly.classe),
+                    formatNumber(assembly.genes),
+                    formatNumber(assembly.proteins),
+                    formatNumber(assembly.gc),
+                    formatNumber(assembly.n50),
+                    formatNumber(assembly.busco)
+                ].forEach(text => {
                     const cell = document.createElement("td");
 
-                    cell.textContent = formatValue(value);
+                    cell.textContent = text;
                     row.appendChild(cell);
                 });
 
@@ -137,7 +137,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 barContainer.appendChild(bar);
 
                 const number = document.createElement("strong");
-                number.textContent = value.toLocaleString("fr-FR");
+                number.textContent = formatNumber(value);
 
                 row.appendChild(name);
                 row.appendChild(barContainer);

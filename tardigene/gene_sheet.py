@@ -10,6 +10,7 @@ from urllib.parse import quote
 from django.urls import reverse
 
 from .models import Record
+from .templatetags.number_tags import thousands
 
 NCBI_PROTEIN_URL = "https://www.ncbi.nlm.nih.gov/protein/{}"
 NCBI_NUCLEOTIDE_URL = "https://www.ncbi.nlm.nih.gov/nuccore/{}"
@@ -91,7 +92,7 @@ def build_gene_sheet(gene):
 
     if gene.sequence_length:
         unit = LENGTH_UNITS.get(gene.sequence_type, "")
-        row("Longueur de la séquence", f"{gene.sequence_length} {unit}".strip())
+        row("Longueur de la séquence", f"{thousands(gene.sequence_length)} {unit}".strip())
     else:
         missing.append("séquence")
 

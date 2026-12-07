@@ -9,6 +9,16 @@
         gc: "%GC",
         busco: "BUSCO complet (%)",
     };
+
+    // Shorter labels for a phone screen (<br> = line break in Plotly)
+    const SHORT_LABELS = {
+        genome_size_mb: "Taille du<br>génome (Mb)",
+        genes: "Gènes<br>codants",
+        gene_density: "Densité<br>(gènes/Mb)",
+        n50_mb: "N50 (Mb)",
+        gc: "%GC",
+        busco: "BUSCO (%)",
+    };
  
     // Champ qui contient le nom de l'espèce dans assembly_data
     const SPECIES_KEY = "species";
@@ -24,6 +34,24 @@
  
     function layout(extra) {
         return Object.assign({}, BASE_LAYOUT, extra);
+    }
+
+    // Narrow screen (phone): shorter labels, legend below the chart and no
+    // Plotly toolbar, which covered the chart titles there
+    const NARROW_WIDTH = 560;
+
+    function isNarrow() {
+        return (chartsZone.clientWidth || window.innerWidth) < NARROW_WIDTH;
+    }
+
+    function plotConfig() {
+        return { responsive: true, displaylogo: false, displayModeBar: isNarrow() ? false : "hover" };
+    }
+
+    // "Hypsibius exemplaris" -> "H. exemplaris"
+    function shortSpecies(name) {
+        const words = String(name).split(" ");
+        return words.length > 1 ? words[0].charAt(0) + ". " + words.slice(1).join(" ") : name;
     }
  
     const dataElement = document.getElementById("assembly-data");
@@ -66,20 +94,30 @@
         // 15 % of free space above the highest bar, so that its value
         // (written above the bar) is not cut off
         const highest = Math.max.apply(null, usable.map(function (r) { return Number(r[key]) || 0; }));
+        const narrow = isNarrow();
         Plotly.newPlot(addChartContainer(), [{
             type: "bar",
-            x: usable.map(function (r) { return r[SPECIES_KEY]; }),
+            x: usable.map(function (r) { return narrow ? shortSpecies(r[SPECIES_KEY]) : r[SPECIES_KEY]; }),
             y: usable.map(function (r) { return r[key]; }),
-            text: usable.map(function (r) { return r[key]; }),
+            // same number format as the table: 19 939
+            text: usable.map(function (r) { return formatNumber(r[key]); }),
+            hovertemplate: "%{x}<br>%{text}<extra></extra>",
             textposition: "outside",
             cliponaxis: false,
             marker: { color: COLORS[0] },
         }], layout({
-            title: CRITERIA[key],
-            yaxis: { title: CRITERIA[key], gridcolor: "#e2ddec", range: [0, (highest || 1) * 1.15] },
-            height: 360,
-            margin: { t: 50, b: 60 },
-        }), { responsive: true, displaylogo: false });
+            title: { text: narrow ? SHORT_LABELS[key].replace("<br>", " ") : CRITERIA[key] },
+            separators: ".\u00A0",
+            yaxis: {
+                title: narrow ? "" : CRITERIA[key],
+                tickformat: ",~f",
+                gridcolor: "#e2ddec",
+                range: [0, (highest || 1) * 1.15],
+            },
+            height: narrow ? 320 : 360,
+            xaxis: { automargin: true },
+            margin: narrow ? { t: 50, b: 70, l: 55, r: 35 } : { t: 50, b: 60 },
+        }), plotConfig());
     }
  
     /*
@@ -92,7 +130,8 @@
         keys.forEach(function (key) {
             maxima[key] = Math.max.apply(null, rows.map(function (r) { return r[key] || 0; }));
         });
-        const labels = keys.map(function (key) { return CRITERIA[key]; });
+        const narrow = isNarrow();
+        const labels = keys.map(function (key) { return narrow ? SHORT_LABELS[key] : CRITERIA[key]; });
  
         const traces = rows.map(function (r) {
             const values = keys.map(function (key) {
@@ -107,11 +146,26 @@
             };
         });
  
-        Plotly.newPlot(addChartContainer(), traces, layout({
+        Plotly.newPlot(addChartContainer(), traces, layout(narrow ? {
+            title: { text: "Vue d'ensemble<br>(% de la valeur maximale)", font: { size: 14 } },
+            font: Object.assign({}, BASE_LAYOUT.font, { size: 11 }),
+            // first criterion at the top, scale between the first spoke and
+            // the one on its right (written the right way up)
+            polar: {
+                radialaxis: {
+                    range: [0, 100], gridcolor: "#e2ddec", dtick: 25,
+                    tickfont: { size: 9 }, angle: 90 - 180 / keys.length,
+                },
+                angularaxis: { tickfont: { size: 11 }, rotation: 90 },
+            },
+            legend: { orientation: "h", x: 0.5, xanchor: "center", y: -0.05, yanchor: "top" },
+            height: 420,
+            margin: { t: 70, b: 10, l: 70, r: 70 },
+        } : {
             title: "Vue d'ensemble (% de la valeur maximale)",
             polar: { radialaxis: { range: [0, 100], gridcolor: "#e2ddec" } },
             height: 480,
-        }), { responsive: true, displaylogo: false });
+        }), plotConfig());
     }
  
     function render() {
@@ -144,5 +198,14 @@
         speciesSelection.addEventListener("change", render);
     }
  
+    // Redraw when the screen crosses the phone width (e.g. device rotated)
+    let wasNarrow = isNarrow();
+    window.addEventListener("resize", function () {
+        if (isNarrow() !== wasNarrow) {
+            wasNarrow = isNarrow();
+            render();
+        }
+    });
+
     render();
 })();

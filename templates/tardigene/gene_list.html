@@ -2,6 +2,7 @@
 {% extends "tardigene/base.html" %}
 {% load static %}
 {% load genes_of_interest_tags %}
+{% load number_tags %}
 
 {% block title %}Gènes et fonctions | TardiGen{% endblock %}
 {% block page_name %}Gènes et fonctions{% endblock %}
@@ -177,7 +178,7 @@
 
     <!-- NOMBRE DE RÉSULTATS -->
     <p class="muted">
-        Résultats : {{ page.paginator.count }} gène(s)
+        Résultats : {{ page.paginator.count|thousands }} gène(s)
         {% if page.paginator.num_pages > 1 %}
             · page {{ page.number }} sur {{ page.paginator.num_pages }}
         {% endif %}
@@ -212,7 +213,7 @@
                         {% endif %}
                     </td>
 
-                    <td>{% if gene.sequence_length %}{{ gene.sequence_length }} {{ gene.length_unit }}{% else %}—{% endif %}</td>
+                    <td>{% if gene.sequence_length %}{{ gene.sequence_length|thousands }} {{ gene.length_unit }}{% else %}—{% endif %}</td>
 
                     <td>{{ gene.start|default:"—" }}</td>
                     <td>{{ gene.end|default:"—" }}</td>

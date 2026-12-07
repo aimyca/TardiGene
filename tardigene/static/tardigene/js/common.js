@@ -64,3 +64,23 @@
         element.hidden = true;
         element.classList.remove("error", "success");
     }
+
+    // Numbers written the same way on every page: thousands separated by a
+    // non-breaking space (342 180, never cut at the end of a line), decimal
+    // point kept as in the rest of the site (45.5).
+    function formatNumber(value) {
+        if (value === null || value === undefined || value === "") {
+            return "—";
+        }
+
+        const number = Number(value);
+
+        if (typeof value === "boolean" || !Number.isFinite(number)) {
+            return String(value);
+        }
+
+        const parts = String(number).split(".");
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+        return parts.join(".");
+    }

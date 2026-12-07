@@ -1,5 +1,6 @@
 {% extends "tardigene/base.html" %}
 {% load static %}
+{% load number_tags %}
 
 {% block title %}Fiche espèce | TardiGen{% endblock %}
 {% block page_name %}Espèces{% endblock %}
@@ -41,17 +42,17 @@
 
     <div class="metric">
         <small>Taille du génome</small>
-        <strong>{% if assembly.genome_size_mb %}{{ assembly.genome_size_mb }} Mb{% else %}—{% endif %}</strong>
+        <strong>{% if assembly.genome_size_mb %}{{ assembly.genome_size_mb|thousands }} Mb{% else %}—{% endif %}</strong>
     </div>
 
     <div class="metric">
         <small>Gènes codants</small>
-        <strong>{{ assembly.genes|default:"—" }}</strong>
+        <strong>{{ assembly.genes|thousands|default:"—" }}</strong>
     </div>
 
     <div class="metric">
         <small>N50</small>
-        <strong>{% if assembly.n50 %}{{ assembly.n50 }} pb{% else %}—{% endif %}</strong>
+        <strong>{% if assembly.n50 %}{{ assembly.n50|thousands }} pb{% else %}—{% endif %}</strong>
     </div>
 
     <div class="metric">
@@ -109,8 +110,8 @@
                                 <td><strong>{{ item.id }}</strong></td>
                                 <td>{{ item.get_source_display|default:"—" }}</td>
                                 <td>{{ item.assembly_level|default:"—" }}</td>
-                                <td>{{ item.genome_size_mb|default:"—" }}</td>
-                                <td>{{ item.n50|default:"—" }}</td>
+                                <td>{{ item.genome_size_mb|thousands|default:"—" }}</td>
+                                <td>{{ item.n50|thousands|default:"—" }}</td>
                                 <td>{{ item.gc|default:"—" }}</td>
                                 <td>{{ item.busco|default:"—" }}</td>
                             </tr>
@@ -133,9 +134,9 @@
                             <tr>
                                 <th>Gène ou famille</th>
                                 <th>Résultat</th>
-                                <th>E-value</th>
-                                <th>Identité</th>
-                                <th>Couverture</th>
+                                <th class="goi-num">E-value</th>
+                                <th class="goi-num">Identité</th>
+                                <th class="goi-num">Couverture</th>
                                 <th>Meilleur homologue</th>
                             </tr>
                         </thead>
@@ -150,9 +151,9 @@
 
                                 {% if row.status == "found" %}
                                     <td><span class="goi-found">✓ Trouvé</span>{% if row.loci > 1 %} <small class="muted">({{ row.loci }} loci)</small>{% endif %}</td>
-                                    <td>{{ row.hit.evalue|stringformat:".1e" }}</td>
-                                    <td>{{ row.hit.identity|floatformat:1 }} %</td>
-                                    <td>{{ row.hit.coverage|floatformat:0 }} %</td>
+                                    <td class="goi-num">{{ row.hit.evalue|stringformat:".1e" }}</td>
+                                    <td class="goi-num">{{ row.hit.identity|floatformat:1 }} %</td>
+                                    <td class="goi-num">{{ row.hit.coverage|floatformat:0 }} %</td>
                                     <td>
                                         <small>
                                             {{ row.hit.reference_name }} →
