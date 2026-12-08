@@ -6,7 +6,7 @@ Biologists can:
  
 - browse the **species** catalogue (taxonomy, assemblies, assembly statistics);
 - search **genes**, including the stress-tolerance genes of interest (Dsup, CAHS, SAHS) detected in each genome;
-- **compare** the assemblies of several species (size, N50, GC, BUSCO) with charts and a CSV export;
+- **compare** the assemblies of several species (genome size, N50, GC, protein-coding genes, gene density, BUSCO) with charts and a CSV export, and add a species from NCBI, Ensembl Metazoa or NGDC-CNCB directly from the Comparison page;
 - **analyse sequences**: BLASTn against the tardigrade genomes, multiple alignment with MAFFT;
 - explore **gene families** (orthogroups) computed with OrthoFinder;
 - propose new data through the **import** form (files are checked, but not stored yet);
@@ -120,7 +120,20 @@ python manage.py update_species_data
 - Genomes (`data/`) and BLAST databases are not tracked by git: each member runs the command on their own computer.
  
 The genes of interest and their UniProt reference proteins are listed in `tardigene/genes_of_interest/catalog.py`. After changing this list, run `python manage.py fetch_genes_of_interest` and commit the 2 files it updates.
- 
+
+### From the website (comparison only)
+
+On the **Comparison** page, click **Ajouter une espèce** (you must be logged in), search a species name (NCBI and Ensembl Metazoa) or an NGDC-CNCB accession, then click **Ajouter**. The assembly statistics (size, N50, GC, genes, BUSCO) are read directly from the chosen database: nothing is downloaded, so it takes a few seconds. **Espèces comparées** lists the added assemblies; **Actualiser** reads their statistics again.
+
+The same thing from the terminal:
+
+```bash
+python manage.py add_species NCBI GCA_002082055.1
+python manage.py add_species ENSEMBL hypsibius_exemplaris --species "Hypsibius exemplaris"
+python manage.py add_species NGDC GWHDUDB00000000
+```
+
+A species added this way can be compared at once. For BLASTn and the genes of interest, also run `python manage.py update_species_data`: it downloads the genome of every species in the database.
 ---
  
 ## 4. OrthoFinder (optional)
@@ -198,6 +211,8 @@ Define `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` as environment variables on t
 | `python manage.py remove_moderator <email>` | Remove the moderator role (`--delete` deletes the account) |
 | `python manage.py changepassword <email>` | Reset a password |
 | `python manage.py test` | Run the tests |
+| `python manage.py add_species <NCBI\|NGDC\|ENSEMBL> <identifier>` | Add or update an assembly for the comparison (statistics only) |
+| `python manage.py test tardigene` | Run the tests of the application |
  
 ---
  
@@ -214,6 +229,9 @@ Define `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` as environment variables on t
 | Cannot log in as superuser | The username must be your e-mail address (see 2.5) |
 | Orthogroups section is empty | Import OrthoFinder results ([section 4](#4-orthofinder-optional)) |
 | A page still shows the old version | Reload without cache: `Ctrl+F5` |
+| "Ajouter une espèce" opens the login page | Adding a species requires an account: log in first |
+| "Impossible de lire les statistiques de …" | No internet connection, or the accession does not exist in that database |
+| An Ensembl species has no GC or gene count | Ensembl does not provide them: add the same assembly from NCBI, values are merged |
  
 ---
  
