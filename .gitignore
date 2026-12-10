@@ -34,3 +34,12 @@ data/*/*/metadata.json
 
 # Sauvegardes locales de la base
 db_backup*.sqlite3
+
+# Imported files and contributions (until the Contribution table exists)
+data/imports/
+
+# Données locales (génomes, BUSCO, imports) et bases
+data/
+*.sqlite3
+*.egg-info/
+*.bak

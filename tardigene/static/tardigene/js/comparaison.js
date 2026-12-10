@@ -66,6 +66,14 @@ document.addEventListener("DOMContentLoaded", function () {
             return String(value);
         }
 
+        function speciesWithoutAssembly(assemblies) {
+            const withAssembly = assemblies.map(assembly => assembly.species);
+
+            return getSelectedSpecies().filter(name =>
+                !withAssembly.includes(name)
+            );
+        }
+
         function renderComparisonTable(assemblies) {
             if (!comparisonTableBody) {
                 return;
@@ -94,6 +102,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 comparisonTableBody.appendChild(row);
             });
+
+            speciesWithoutAssembly(assemblies).forEach(name => {
+                const row = document.createElement("tr");
+                const nameCell = document.createElement("td");
+                const emptyCell = document.createElement("td");
+
+                nameCell.textContent = name;
+                emptyCell.colSpan = 7;
+                emptyCell.textContent = "Aucun assemblage dans TardiGen";
+                row.appendChild(nameCell);
+                row.appendChild(emptyCell);
+                comparisonTableBody.appendChild(row);
+            });
         }
 
         function renderAssemblyBars(assemblies) {
@@ -108,9 +129,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 Number(assembly.n50) > 0
             );
 
-            if (!validAssemblies.length) {
-                return;
-            }
+            const missing = assemblies
+                .filter(assembly => !validAssemblies.includes(assembly))
+                .map(assembly => assembly.species)
+                .concat(speciesWithoutAssembly(assemblies));
 
             const maxN50 = Math.max(
                 ...validAssemblies.map(assembly =>
@@ -143,6 +165,19 @@ document.addEventListener("DOMContentLoaded", function () {
                 row.appendChild(barContainer);
                 row.appendChild(number);
 
+                assemblyBars.appendChild(row);
+            });
+
+            missing.forEach(name => {
+                const row = document.createElement("div");
+                const species = document.createElement("em");
+                const number = document.createElement("strong");
+
+                species.textContent = name;
+                number.textContent = "Non disponible";
+                row.appendChild(species);
+                row.appendChild(document.createElement("span"));
+                row.appendChild(number);
                 assemblyBars.appendChild(row);
             });
         }

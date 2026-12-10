@@ -120,6 +120,9 @@ class Gene(models.Model):
     end = models.BigIntegerField(blank=True, null=True)
     strand = models.CharField(max_length=1, choices=Strand.choices, blank=True)
     protein_accession = models.CharField(max_length=63, blank=True) # if the gene is protein coding
+    # Assembly whose annotation the gene comes from (empty for genes imported on their own)
+    assembly = models.ForeignKey(Assembly, on_delete=models.CASCADE, null=True, blank=True,
+                                 related_name="annotated_genes")
 
     # Databases whose identifier follows the prefix in an NCBI FASTA header 
     HEADER_DATABASES = ("gb", "emb", "dbj", "ref", "sp", "tr", "pir", "prf")

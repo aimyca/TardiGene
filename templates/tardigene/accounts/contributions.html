@@ -1,0 +1,145 @@
+{% extends "tardigene/base.html" %}
+{% load static %}
+
+{% block title %}Contributions à valider | TardiGen{% endblock %}
+{% block page_name %}Modération{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'tardigene/css/accounts.css' %}">
+<link rel="stylesheet" href="{% static 'tardigene/css/history.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="intro">
+    <div>
+        <div class="eyebrow">ESPACE MODÉRATEUR</div>
+        <h1>Contributions à valider</h1>
+        <p>
+            Vérifiez les données envoyées par les contributeurs. Une contribution validée
+            est ajoutée à TardiGen, puis le génome de l'espèce est préparé pour le BLAST.
+        </p>
+    </div>
+    <a href="{% url 'moderation' %}" class="btn secondary">Validation des comptes</a>
+</div>
+
+
+<!-- CONTRIBUTIONS EN ATTENTE -->
+
+<section class="card">
+
+    <div class="moderation-title">
+        <h2>Contributions en attente</h2>
+        <span class="pending-count">{{ pending|length }}</span>
+    </div>
+
+    {% for contribution in pending %}
+        <article class="contribution">
+            <header class="contribution-header">
+                <div>
+                    <h3><em>{{ contribution.species }}</em>
+                        {% if contribution.species_mode == "new" %}<small class="new-species">nouvelle espèce</small>{% endif %}
+                    </h3>
+                    <small class="muted">
+                        Envoyée le {{ contribution.date|date:"d/m/Y à H:i" }}
+                        par {{ contribution.contributor_name }} ({{ contribution.contributor_email }})
+                        {% if contribution.institution %}· {{ contribution.institution }}{% endif %}
+                    </small>
+                </div>
+            </header>
+
+            <dl class="contribution-details">
+                {% if contribution.new_species_taxonomy %}
+                    <dt>Taxonomie</dt><dd>{{ contribution.new_species_taxonomy }}</dd>
+                {% endif %}
+                {% if contribution.new_species_description %}
+                    <dt>Description</dt><dd>{{ contribution.new_species_description }}</dd>
+                {% endif %}
+                <dt>Assemblage public</dt>
+                <dd>{% if contribution.public_assembly %}{{ contribution.public_assembly.2 }} ({{ contribution.public_assembly.0 }}){% else %}—{% endif %}</dd>
+                <dt>Fichier</dt>
+                <dd>{% if contribution.file %}{{ contribution.filename }} · {{ contribution.data_type_label }}{% else %}—{% endif %}</dd>
+                {% if contribution.statistics_text %}
+                    <dt>Statistiques du fichier</dt><dd>{{ contribution.statistics_text }}</dd>
+                {% endif %}
+                <dt>Source des données</dt><dd>{{ contribution.origin }}</dd>
+                <dt>Publication</dt><dd>{{ contribution.doi|default:"—" }}</dd>
+                {% if contribution.studied_genes %}
+                    <dt>Gènes étudiés</dt>
+                    <dd>
+                        {% for gene in contribution.studied_genes %}
+                            <strong>{{ gene.gene_name }}</strong> : {{ gene.observed_role }}{% if gene.reference %} ({{ gene.reference }}){% endif %}{% if not forloop.last %}<br>{% endif %}
+                        {% endfor %}
+                    </dd>
+                {% endif %}
+            </dl>
+
+            <div class="contribution-actions">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="contribution" value="{{ contribution.id }}">
+                    <button type="submit" name="action" value="validate" class="btn btn-approve">
+                        Valider et ajouter à TardiGen
+                    </button>
+                </form>
+
+                <details class="refuse-box">
+                    <summary class="btn btn-reject">Refuser</summary>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="contribution" value="{{ contribution.id }}">
+                        <label>
+                            Raison du refus (facultatif, visible par le contributeur)
+                            <textarea name="comment" rows="2" maxlength="500"></textarea>
+                        </label>
+                        <button type="submit" name="action" value="refuse" class="btn btn-reject">
+                            Confirmer le refus
+                        </button>
+                    </form>
+                </details>
+            </div>
+        </article>
+    {% empty %}
+        <p class="muted">Aucune contribution en attente.</p>
+    {% endfor %}
+
+</section>
+
+
+<!-- DERNIÈRES DÉCISIONS -->
+
+{% if decided %}
+<section class="card">
+    <h2>Dernières décisions</h2>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Espèce</th>
+                    <th>Contributeur</th>
+                    <th>Statut</th>
+                    <th>Décidé par</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for contribution in decided %}
+                    <tr>
+                        <td>{{ contribution.date|date:"d/m/Y" }}</td>
+                        <td><em>{{ contribution.species }}</em></td>
+                        <td>{{ contribution.contributor_name }}</td>
+                        <td>
+                            <span class="status {{ contribution.status }}">{{ contribution.status_label }}</span>
+                            {% if contribution.review_comment %}<small>{{ contribution.review_comment }}</small>{% endif %}
+                        </td>
+                        <td>{{ contribution.reviewed_by|default:"—" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}

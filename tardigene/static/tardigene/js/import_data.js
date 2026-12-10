@@ -79,6 +79,18 @@ document.addEventListener("DOMContentLoaded", function () {
             csv: [".csv"]
         };
 
+        const NCBI_ACCESSION = /^GC[AF]_\d{9}\.\d+$/;
+        const NGDC_ACCESSION = /^GWH[A-Z]{4}\d{8}(\.\d+)?$/;
+
+        const assemblySource = document.getElementById("assembly-source");
+        const assemblyIdentifier = document.getElementById("assembly-identifier");
+        const publicAssembly = document.querySelector(".public-assembly");
+        const assemblyStatus = document.getElementById("assembly-status");
+        const assemblyResults = document.getElementById("assembly-results");
+        const manualAccession = document.getElementById("manual-accession");
+        const showManualButton = document.getElementById("show-manual-accession");
+        const fileRequiredMark = document.getElementById("file-required-mark");
+
         let speciesCheckRequest = 0;
         let ncbiCheckRequest = 0;
 
@@ -245,7 +257,6 @@ document.addEventListener("DOMContentLoaded", function () {
             ncbiCheckRequest++;
 
             clearFieldMessage(speciesCheckMessage);
-            clearFieldMessage(ncbiMessage);
             clearImportMessage();
         }
 
@@ -269,12 +280,291 @@ document.addEventListener("DOMContentLoaded", function () {
             field.addEventListener("input", updateTaxonomy);
         });
 
+        /* Taxonomy found automatically on GBIF from the species name.
+           If nothing is found, the rank fields are shown to fill by hand. */
+        const taxonomyFields = document.getElementById("taxonomy-fields");
+        const taxonomyStatus = document.getElementById("taxonomy-status");
+        const taxonomyGrid = document.getElementById("taxonomy-grid");
+        const editTaxonomy = document.getElementById("edit-taxonomy");
+        const RANK_FIELDS = {
+            phylum: "taxonomy-phylum",
+            class: "taxonomy-class",
+            order: "taxonomy-order",
+            family: "taxonomy-family",
+            genus: "taxonomy-genus"
+        };
+        let taxonomyRequest = 0;
+        let taxonomySearchedName = "";
+        let taxonomyTimer = null;
+
+        function setTaxonomyStatus(text, state) {
+            if (!taxonomyStatus) {
+                return;
+            }
+            taxonomyStatus.textContent = text;
+            taxonomyStatus.classList.toggle("is-found", state === "found");
+            taxonomyStatus.classList.toggle("is-warning", state === "warning");
+            taxonomyStatus.classList.toggle("is-loading", text.endsWith("…"));
+        }
+
+        function fillTaxonomy(ranks) {
+            Object.entries(RANK_FIELDS).forEach(([rank, id]) => {
+                const field = document.getElementById(id);
+                if (field) {
+                    field.value = ranks[rank] || "";
+                }
+            });
+            updateTaxonomy();
+        }
+
+        function showTaxonomyFields(show) {
+            if (taxonomyGrid) {
+                taxonomyGrid.hidden = !show;
+            }
+            if (editTaxonomy) {
+                editTaxonomy.hidden = true;
+            }
+        }
+
+        async function findTaxonomy() {
+            const name = newSpeciesName.value.trim();
+
+            if (!taxonomyFields || getSpeciesMode() !== "new" || name === taxonomySearchedName) {
+                return;
+            }
+
+            taxonomySearchedName = name;
+            const currentRequest = ++taxonomyRequest;
+
+            if (!name) {
+                fillTaxonomy({});
+                showTaxonomyFields(false);
+                setTaxonomyStatus(
+                    "La taxonomie sera recherchée automatiquement à partir du nom de l'espèce."
+                );
+                return;
+            }
+
+            setTaxonomyStatus("Récupération de la taxonomie en cours…");
+            if (editTaxonomy) {
+                editTaxonomy.hidden = true;
+            }
+
+            let data = null;
+            try {
+                const url = new URL(taxonomyFields.dataset.taxonomyUrl, window.location.origin);
+                url.searchParams.set("name", name);
+                const response = await fetch(url, { cache: "no-store" });
+                data = response.ok ? await response.json() : null;
+            } catch (error) {
+                data = null;
+            }
+
+            if (currentRequest !== taxonomyRequest) {
+                return;
+            }
+
+            if (!data) {
+                fillTaxonomy({});
+                showTaxonomyFields(true);
+                setTaxonomyStatus(
+                    "Impossible de récupérer la taxonomie pour le moment. " +
+                    "Vous pouvez la saisir ci-dessous (facultatif).",
+                    "warning"
+                );
+                return;
+            }
+
+            if (!data.found) {
+                fillTaxonomy({});
+                showTaxonomyFields(true);
+                setTaxonomyStatus(
+                    "Aucune taxonomie trouvée pour ce nom. " +
+                    "Vous pouvez la saisir ci-dessous (facultatif).",
+                    "warning"
+                );
+                return;
+            }
+
+            fillTaxonomy(data.ranks);
+            showTaxonomyFields(false);
+            if (editTaxonomy) {
+                editTaxonomy.hidden = false;
+            }
+
+            const lineage = Object.keys(RANK_FIELDS)
+                .map(rank => data.ranks[rank])
+                .filter(Boolean)
+                .join(" › ");
+
+            let text = "Taxonomie trouvée (GBIF) : " + lineage;
+            if (data.match_type === "HIGHERRANK") {
+                text = "Espèce non trouvée sur GBIF, taxonomie du genre : " + lineage;
+            } else if (data.match_type === "FUZZY" && data.matched_name) {
+                text = "Taxonomie trouvée pour « " + data.matched_name +
+                    " » (nom le plus proche) : " + lineage;
+            }
+
+            if (!data.is_tardigrade) {
+                setTaxonomyStatus(
+                    text + ". Attention : GBIF ne classe pas ce nom parmi les tardigrades.",
+                    "warning"
+                );
+            } else {
+                setTaxonomyStatus(text, "found");
+            }
+        }
+
+        /* Description proposed from Wikipedia (French page, else English).
+           It stays editable; the page link is saved with it as the source. */
+        const descriptionField = document.getElementById("new-species-description");
+        const descriptionStatus = document.getElementById("description-status");
+        const descriptionSource = document.getElementById("new-species-description-source");
+        let descriptionRequest = 0;
+        let descriptionSearchedName = "";
+        let autoDescription = "";
+
+        function sourceLink(url, text) {
+            const link = document.createElement("a");
+            link.href = url;
+            link.textContent = text;
+            link.className = "link";
+            link.target = "_blank";
+            link.rel = "noopener";
+            return link;
+        }
+
+        function clearAutoDescription() {
+            if (descriptionField && descriptionField.value === autoDescription) {
+                descriptionField.value = "";
+            }
+            autoDescription = "";
+            if (descriptionSource) {
+                descriptionSource.value = "";
+            }
+        }
+
+        async function findDescription() {
+            const name = newSpeciesName.value.trim();
+
+            if (!descriptionStatus || !descriptionField || getSpeciesMode() !== "new" ||
+                name === descriptionSearchedName) {
+                return;
+            }
+
+            descriptionSearchedName = name;
+            const currentRequest = ++descriptionRequest;
+            clearAutoDescription();
+            descriptionStatus.classList.remove("is-loading");
+
+            // A description typed by the user is never replaced
+            if (!name || descriptionField.value.trim()) {
+                descriptionStatus.textContent = "";
+                return;
+            }
+
+            descriptionStatus.textContent = "Recherche d'une description (Wikipédia, puis GBIF)…";
+            descriptionStatus.classList.add("is-loading");
+
+            let data = null;
+            try {
+                const url = new URL(descriptionStatus.dataset.descriptionUrl, window.location.origin);
+                url.searchParams.set("name", name);
+                const response = await fetch(url, { cache: "no-store" });
+                data = response.ok ? await response.json() : null;
+            } catch (error) {
+                data = null;
+            }
+
+            if (currentRequest !== descriptionRequest) {
+                return;
+            }
+            descriptionStatus.classList.remove("is-loading");
+
+            if (!data || !data.found) {
+                descriptionStatus.textContent = data
+                    ? "Aucune description trouvée sur Wikipédia ni sur GBIF. La description reste à saisir (facultative)."
+                    : "Wikipédia et GBIF ne répondent pas pour le moment. La description reste à saisir (facultative).";
+                return;
+            }
+
+            if (descriptionField.value.trim()) {
+                descriptionStatus.textContent = "";
+                return;
+            }
+
+            descriptionField.value = data.extract;
+            autoDescription = data.extract;
+            if (descriptionSource) {
+                descriptionSource.value = data.url;
+            }
+
+            descriptionStatus.textContent = data.source === "GBIF"
+                ? "Pas de page Wikipédia : description générée depuis GBIF : "
+                : "Description récupérée depuis Wikipédia : ";
+            descriptionStatus.appendChild(sourceLink(data.url, "voir la page ↗"));
+        }
+
+        if (descriptionField) {
+            descriptionField.addEventListener("input", function () {
+                // Emptied by the user: no source to cite any more
+                if (!descriptionField.value.trim() && descriptionSource) {
+                    descriptionSource.value = "";
+                }
+            });
+        }
+
+        if (editTaxonomy) {
+            editTaxonomy.addEventListener("click", function () {
+                showTaxonomyFields(true);
+                const first = document.getElementById(RANK_FIELDS.phylum);
+                if (first) {
+                    first.focus();
+                }
+            });
+        }
+
+        // Name already in TardiGen (list of the "existing species" menu): no search
+        function speciesAlreadyInTardiGen() {
+            const name = newSpeciesName.value.trim().toLowerCase();
+            return Boolean(name) && [...document.querySelectorAll("#species-name option")]
+                .some(option => option.value.trim().toLowerCase() === name);
+        }
+
+        newSpeciesName.addEventListener("input", function () {
+            clearTimeout(taxonomyTimer);
+            taxonomyTimer = setTimeout(function () {
+                if (speciesAlreadyInTardiGen()) {
+                    checkSpeciesExists();
+                    return;
+                }
+                findTaxonomy();
+                findDescription();
+                searchForCurrentSpecies();
+            }, 800);
+        });
+
+        newSpeciesName.addEventListener("blur", function () {
+            clearTimeout(taxonomyTimer);
+            if (speciesAlreadyInTardiGen()) {
+                return;
+            }
+            findTaxonomy();
+            findDescription();
+        });
+
+        // Name kept by the browser (back button, form sent again)
+        if (newSpeciesName.value.trim()) {
+            findTaxonomy();
+            findDescription();
+        }
+
 
         speciesModeRadios.forEach(radio => {
-            radio.addEventListener(
-                "change",
-                updateSpeciesMode
-            );
+            radio.addEventListener("change", function () {
+                updateSpeciesMode();
+                resetAssembly();
+            });
         });
 
 
@@ -399,11 +689,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             clearFieldMessage(ncbiMessage);
 
-            if (
-                !accession ||
-                accessionInput.disabled ||
-                getSpeciesMode() !== "new"
-            ) {
+            // Only NCBI numbers can be checked here; Ensembl and NGDC
+            // assemblies are checked by the server when the form is sent
+            if (!accession || !NCBI_ACCESSION.test(accession)) {
                 return true;
             }
 
@@ -439,8 +727,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 if (
                     currentRequest !== ncbiCheckRequest ||
-                    accessionInput.value.trim().toUpperCase() !== accession ||
-                    getSpeciesMode() !== "new"
+                    accessionInput.value.trim().toUpperCase() !== accession
                 ) {
                     return null;
                 }
@@ -501,16 +788,349 @@ document.addEventListener("DOMContentLoaded", function () {
                 "input",
                 function () {
                     ncbiCheckRequest++;
+                    forgetChosenAssembly();
                     clearFieldMessage(ncbiMessage);
                     clearImportMessage();
+                    updateFileRequirement();
+                    warnIfNotAccession();
                 }
             );
             
-            accessionInput.addEventListener(
-                "blur",
-                checkNcbiAccession
-            );
+            accessionInput.addEventListener("blur", function () {
+                const accession = accessionInput.value.trim().toUpperCase();
+
+                if (NGDC_ACCESSION.test(accession)) {
+                    searchAssemblies(accession);
+                } else {
+                    checkNcbiAccession();
+                }
+            });
             
+        }
+
+
+        /* ----------------------------------------------------------
+           ASSEMBLAGE PUBLIC : RECHERCHE DANS NCBI / ENSEMBL / NGDC
+           The assemblies of the species are searched as soon as it is
+           chosen. NGDC can only be searched with a GWH number, typed in
+           the number field (hidden until it is needed).
+           ---------------------------------------------------------- */
+
+        /* ----------------------------------------------------------
+           PUBLICATION LIÉE À L'ASSEMBLAGE CHOISI (NCBI -> PubMed)
+           ---------------------------------------------------------- */
+
+        let publicationRequest = 0;
+        const publicationField = document.getElementById("data-doi");
+
+        if (publicationField) {
+            publicationField.addEventListener("input", function () {
+                publicationField.dataset.autoFilled = "false";
+            });
+        }
+
+        async function fillPublication(accession) {
+            if (!publicationField || !publicationField.dataset.publicationsUrl) {
+                return;
+            }
+            if (!/^GC[AF]_\d{9}\.\d+$/i.test(accession || "")) {
+                return;
+            }
+            if (publicationField.value.trim() && publicationField.dataset.autoFilled !== "true") {
+                return;
+            }
+
+            const current = ++publicationRequest;
+            let status = document.getElementById("publication-status");
+            if (!status) {
+                status = document.createElement("small");
+                status.id = "publication-status";
+                status.setAttribute("role", "status");
+                publicationField.after(status);
+            }
+            status.textContent = "Recherche de la publication liée sur NCBI…";
+            status.classList.add("is-loading");
+
+            let data = null;
+            try {
+                const url = new URL(publicationField.dataset.publicationsUrl, window.location.origin);
+                url.searchParams.set("accession", accession);
+                const response = await fetch(url);
+                data = response.ok ? await response.json() : null;
+            } catch (error) {
+                data = null;
+            }
+
+            if (current !== publicationRequest) {
+                return;
+            }
+            status.classList.remove("is-loading");
+
+            if (data && data.pmids && data.pmids.length) {
+                publicationField.value = data.pmids[0];
+                publicationField.dataset.autoFilled = "true";
+                status.textContent = "Publication liée à l'assemblage récupérée depuis NCBI (modifiable).";
+            } else if (data) {
+                if (publicationField.dataset.autoFilled === "true") {
+                    publicationField.value = "";
+                }
+                status.textContent = "Aucune publication liée à cet assemblage sur NCBI : à saisir si besoin.";
+            } else {
+                status.textContent = "NCBI ne répond pas : publication à saisir si besoin.";
+            }
+        }
+
+        let lastSearchedSpecies = "";
+        let lastResults = [];
+
+        function hasPublicAssembly() {
+            return Boolean(accessionInput && accessionInput.value.trim());
+        }
+
+        // The file is optional when a public assembly is given
+        function updateFileRequirement() {
+            if (fileRequiredMark) {
+                fileRequiredMark.textContent = hasPublicAssembly()
+                    ? "(facultatif)"
+                    : "*";
+            }
+        }
+
+        // A gene or species name typed here is a common mistake
+        function warnIfNotAccession() {
+            const value = accessionInput.value.trim().toUpperCase();
+
+            if (value.length >= 3 && !/^(GC[AF]_|GWH)/.test(value)) {
+                showFieldMessage(
+                    ncbiMessage,
+                    "Cette case attend un numéro d'assemblage (ex. GCA_001949185.1). " +
+                    "Pour un gène, utilisez la section « Gènes étudiés » plus bas."
+                );
+            }
+        }
+
+        function forgetChosenAssembly() {
+            assemblySource.value = "";
+            assemblyIdentifier.value = "";
+        }
+
+        function setStatus(text) {
+            assemblyStatus.textContent = text;
+            assemblyStatus.hidden = !text;
+            assemblyStatus.classList.toggle("is-loading", text.endsWith("…"));
+        }
+
+        function openManualAccession(focus) {
+            manualAccession.hidden = false;
+            showManualButton.hidden = true;
+
+            if (focus) {
+                accessionInput.focus();
+            }
+        }
+
+        function currentSpeciesName() {
+            return getSpeciesMode() === "new"
+                ? newSpeciesName.value.trim()
+                : existingSpecies.value.trim();
+        }
+
+        // A chosen assembly belongs to one species: forget it when the species changes
+        function resetAssembly() {
+            lastSearchedSpecies = "";
+            lastResults = [];
+            accessionInput.value = "";
+            forgetChosenAssembly();
+            assemblyResults.hidden = true;
+            assemblyResults.innerHTML = "";
+            manualAccession.hidden = true;
+            showManualButton.hidden = false;
+            showManualButton.textContent = "Saisir un numéro d'assemblage";
+            setStatus("Choisissez l'espèce : ses assemblages publics seront recherchés automatiquement.");
+            clearFieldMessage(ncbiMessage);
+            updateFileRequirement();
+        }
+
+        function chooseAssembly(result) {
+            accessionInput.value = result.accession || result.identifier;
+            assemblySource.value = result.source;
+            assemblyIdentifier.value = result.identifier;
+            fillPublication(result.accession || result.identifier);
+
+            if (getSpeciesMode() === "new" && !newSpeciesName.value.trim()) {
+                newSpeciesName.value = result.species;
+            }
+
+            ncbiCheckRequest++;
+            clearFieldMessage(ncbiMessage);
+            clearImportMessage();
+
+            assemblyResults.hidden = true;
+            manualAccession.hidden = true;
+            showManualButton.hidden = true;
+            showChosenAssembly(result);
+            updateFileRequirement();
+        }
+
+        function showChosenAssembly(result) {
+            assemblyStatus.textContent = "";
+            assemblyStatus.classList.remove("is-loading");
+            assemblyStatus.hidden = false;
+
+            const text = document.createElement("span");
+            text.className = "assembly-chosen";
+            text.textContent = "✓ Assemblage choisi : " + accessionInput.value +
+                " (" + result.source_label + ")";
+
+            const change = document.createElement("button");
+            change.type = "button";
+            change.className = "link-button";
+            change.textContent = "Changer";
+            change.addEventListener("click", function () {
+                accessionInput.value = "";
+                forgetChosenAssembly();
+                updateFileRequirement();
+                showAssemblyResults({ results: lastResults, errors: {} });
+            });
+
+            assemblyStatus.append(text, " ", change);
+        }
+
+        function resultRow(result) {
+            const row = document.createElement("div");
+            row.className = "assembly-result";
+
+            const description = document.createElement("span");
+            const species = document.createElement("em");
+            species.textContent = result.species;
+            description.append(
+                species,
+                " — " + result.source_label + " · " + result.accession,
+                result.assembly_name ? " · " + result.assembly_name : "",
+                result.assembly_level ? " · " + result.assembly_level : ""
+            );
+
+            if (result.already_added) {
+                const badge = document.createElement("small");
+                badge.className = "assembly-known";
+                badge.textContent = "déjà dans TardiGen";
+                description.append(" ", badge);
+            }
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn secondary";
+            button.textContent = "Choisir";
+            button.addEventListener("click", () => chooseAssembly(result));
+
+            row.append(description, button);
+            return row;
+        }
+
+        function showAssemblyResults(data) {
+            lastResults = data.results;
+            assemblyResults.innerHTML = "";
+
+            Object.entries(data.errors || {}).forEach(([source, error]) => {
+                const line = document.createElement("p");
+                line.className = "assembly-error";
+                line.textContent = source + " ne répond pas pour le moment. Réessayez plus tard.";
+                assemblyResults.appendChild(line);
+            });
+
+            data.results.forEach(result => assemblyResults.appendChild(resultRow(result)));
+            assemblyResults.hidden = assemblyResults.children.length === 0;
+
+            if (data.results.length) {
+                setStatus(data.results.length + (data.results.length > 1
+                    ? " assemblages publics trouvés"
+                    : " assemblage public trouvé") +
+                    " : choisissez-en un, le fichier devient facultatif.");
+                showManualButton.textContent = "Vous ne trouvez pas le bon ? Saisir un numéro d'assemblage";
+            } else if (Object.keys(data.errors || {}).length) {
+                setStatus("La recherche n'a pas abouti. Vous pouvez saisir le numéro " +
+                          "d'assemblage vous-même, ou déposer votre fichier plus bas.");
+                showManualButton.textContent = "Saisir un numéro d'assemblage";
+            } else {
+                setStatus("Aucun assemblage trouvé dans NCBI ni Ensembl pour cette espèce. " +
+                          "Il est peut-être dans NGDC-CNCB (Chine) : saisissez son numéro (GWH…). " +
+                          "Sinon, déposez votre propre fichier (génome, protéines…) dans " +
+                          "« Importer un fichier » plus bas : ses statistiques seront calculées " +
+                          "automatiquement.");
+                showManualButton.textContent = "Saisir un numéro NGDC (GWH…)";
+            }
+
+            if (manualAccession.hidden) {
+                showManualButton.hidden = false;
+            }
+        }
+
+        // Search automatically when the species is chosen or typed
+        function searchForCurrentSpecies() {
+            const name = currentSpeciesName();
+
+            if (name && name !== lastSearchedSpecies && !hasPublicAssembly()) {
+                searchAssemblies();
+            }
+        }
+
+        // query: an NGDC number; by default, the name of the chosen species
+        async function searchAssemblies(query) {
+            const species = currentSpeciesName();
+            query = query || species;
+
+            if (!query) {
+                return;
+            }
+
+            const url = new URL(publicAssembly.dataset.searchUrl, window.location.origin);
+            url.searchParams.set("q", query);
+
+            if (query === species) {
+                lastSearchedSpecies = species;
+            }
+
+            setStatus(NGDC_ACCESSION.test(query.toUpperCase())
+                ? "Recherche de " + query + " dans NGDC-CNCB…"
+                : "Recherche des assemblages de " + query + " dans NCBI et Ensembl…");
+            assemblyResults.hidden = true;
+            clearFieldMessage(ncbiMessage);
+
+            try {
+                const response = await fetch(url, { cache: "no-store" });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Erreur serveur");
+                }
+
+                // The species changed during the search: this answer is outdated
+                if (query === species && currentSpeciesName() !== species) {
+                    return;
+                }
+
+                showAssemblyResults(data);
+
+            } catch (error) {
+                setStatus("La recherche des assemblages n'a pas abouti. " +
+                          "Vous pouvez saisir le numéro vous-même, ou déposer votre fichier.");
+                showManualButton.hidden = manualAccession.hidden ? false : true;
+            }
+        }
+
+        if (publicAssembly && accessionInput && assemblyResults) {
+            existingSpecies.addEventListener("change", resetAssembly);
+            existingSpecies.addEventListener("change", searchForCurrentSpecies);
+            newSpeciesName.addEventListener("blur", searchForCurrentSpecies);
+            showManualButton.addEventListener("click", () => openManualAccession(true));
+
+            // After a refused import, the number typed before is shown again
+            if (hasPublicAssembly()) {
+                openManualAccession(false);
+                setStatus("");
+            } else if (currentSpeciesName()) {
+                searchForCurrentSpecies();
+            }
         }
 
 
@@ -721,10 +1341,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 // (the hidden file input is checked here)
                 const fieldsValid = form.reportValidity();
 
-                if (!file) {
+                if (!file && !hasPublicAssembly()) {
                     markMissingFile(true);
                     showImportMessage(
-                        "Veuillez sélectionner un fichier.",
+                        "Ajoutez un fichier, ou choisissez un assemblage " +
+                        "public de l'espèce.",
                         true
                     );
                     return;
@@ -734,7 +1355,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                if (!isAllowedFile(file)) {
+                if (file && !isAllowedFile(file)) {
                     const extensions =
                         allowedExtensions[dataType.value] || [];
 
@@ -742,6 +1363,17 @@ document.addEventListener("DOMContentLoaded", function () {
                         "Format de fichier non accepté. " +
                         "Formats autorisés : " +
                         extensions.join(", "),
+                        true
+                    );
+                    return;
+                }
+
+                // Same limit as MAX_UPLOAD_SIZE in import_forms.py
+                if (file && file.size > 500 * 1024 * 1024) {
+                    showImportMessage(
+                        "Fichier trop volumineux (" +
+                        Math.round(file.size / (1024 * 1024)) +
+                        " Mo) : la taille maximale est de 500 Mo.",
                         true
                     );
                     return;
@@ -757,6 +1389,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 verificationInProgress = true;
+                let sent = false;
 
                 const submitButton = form.querySelector(
                     'button[type="submit"]'
@@ -791,21 +1424,32 @@ document.addEventListener("DOMContentLoaded", function () {
                             return;
                         }
                         
-                        if (accessionInput && accessionInput.value.trim()) {
-                            const validAccession =
-                                await checkNcbiAccession();
+                    }
 
-                            // Block only if NCBI says the accession is wrong.
-                            // If NCBI cannot be reached (null), the import continues.
-                            if (validAccession === false) {
-                                showImportMessage(
-                                    "Veuillez vérifier le numéro " +
-                                    "d'accession NCBI.",
-                                    true
-                                );
+                    if (hasPublicAssembly() && !assemblySource.value) {
+                        const accession = accessionInput.value.trim().toUpperCase();
 
-                                return;
-                            }
+                        if (
+                            !NCBI_ACCESSION.test(accession) &&
+                            !NGDC_ACCESSION.test(accession)
+                        ) {
+                            showImportMessage(
+                                "Numéro d'assemblage non reconnu : utilisez un numéro " +
+                                "NCBI (GCA_… ou GCF_…) ou NGDC (GWH…), ou choisissez " +
+                                "un assemblage dans la recherche.",
+                                true
+                            );
+                            return;
+                        }
+
+                        // Block only if NCBI says the accession is wrong.
+                        // If NCBI cannot be reached (null), the import continues.
+                        if (await checkNcbiAccession() === false) {
+                            showImportMessage(
+                                "Veuillez vérifier le numéro d'assemblage NCBI.",
+                                true
+                            );
+                            return;
                         }
                     }
 
@@ -821,18 +1465,31 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
 
                     showImportMessage(
-                        "Les champs et les références ont été " +
-                        "vérifiés. L'analyse du contenu et " +
-                        "l'enregistrement du fichier nécessitent " +
-                        "le traitement côté serveur.",
+                        file
+                            ? "Envoi du fichier en cours… Pour un gros génome, " +
+                              "cela peut prendre quelques minutes."
+                            : "Récupération des statistiques de l'assemblage…",
                         false
                     );
 
-                } finally {
-                    verificationInProgress = false;
+                    // Checks passed: send the form for real (submit() does not
+                    // trigger this handler again)
+                    sent = true;
+                    form.submit();
 
-                    if (submitButton) {
-                        submitButton.disabled = false;
+                } catch (error) {
+                    showImportMessage(
+                        "La vérification n'a pas abouti. Réessayez dans un instant.",
+                        true
+                    );
+
+                } finally {
+                    if (!sent) {
+                        verificationInProgress = false;
+
+                        if (submitButton) {
+                            submitButton.disabled = false;
+                        }
                     }
                 }
             }
@@ -850,6 +1507,7 @@ document.addEventListener("DOMContentLoaded", function () {
         updateAcceptedFormats();
         updateSpeciesMode();
         renumberStudiedGenes();
+        updateFileRequirement();
     }
 
 

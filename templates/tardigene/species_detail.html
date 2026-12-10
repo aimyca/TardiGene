@@ -1,9 +1,14 @@
 {% extends "tardigene/base.html" %}
+{% load reference_tags %}
 {% load static %}
 {% load number_tags %}
 
 {% block title %}Fiche espèce | TardiGen{% endblock %}
 {% block page_name %}Espèces{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'tardigene/js/species_preparation.js' %}"></script>
+{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'tardigene/css/species.css' %}">
@@ -83,8 +88,15 @@
             <h2>Description</h2>
 
             <p>
-                {{ species.description|default:"Aucune description pour le moment." }}
+                {{ description|default:"Aucune description pour le moment."|linebreaksbr }}
             </p>
+
+            {% if description_source %}
+                <p class="description-source">
+                    Source :
+                    <a href="{{ description_source }}" class="link" target="_blank" rel="noopener">{{ description_source|source_label }} ↗</a>
+                </p>
+            {% endif %}
         </section>
 
         <section class="card">
@@ -124,6 +136,58 @@
         </section>
 
         <!-- GÈNES D'INTÉRÊT (détection tblastn) -->
+        <section class="card">
+            <h2>Génome et BLAST</h2>
+
+            <p class="preparation {{ preparation.state }}" id="preparation-text">
+                {% if preparation.state == "ready" %}✓{% elif preparation.state == "running" %}⏳{% elif preparation.state == "failed" %}✗{% endif %}
+                {{ preparation.text }}
+            </p>
+
+            {% if preparation.state == "ready" %}
+                <a href="{% url 'sequence_analysis' %}" class="link">Lancer un BLAST sur ce génome →</a>
+
+                {% if annotated_genes %}
+                    <p>
+                        <a href="{% url 'gene_list' %}?q={{ species.scientific_name|urlencode }}" class="link">
+                            Voir les {{ annotated_genes|thousands }} gènes annotés →
+                        </a>
+                    </p>
+                {% elif preparation.detail %}
+                    <p class="note">{{ preparation.detail }}</p>
+                {% endif %}
+
+                {% if user_is_moderator and not annotated_genes and has_ncbi_assembly %}
+                    <form method="post" action="{% url 'prepare_species_genome' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="species" value="{{ species.scientific_name }}">
+                        <input type="hidden" name="genes_only" value="1">
+                        <button type="submit" class="btn secondary">Importer la liste des gènes</button>
+                    </form>
+                {% endif %}
+            {% elif preparation.state == "running" %}
+                <!-- Updated every 2 seconds by species_preparation.js -->
+                <div id="preparation-progress"
+                     data-status-url="{% url 'preparation_status' %}?species={{ species.scientific_name|urlencode }}">
+                    <div class="progress{% if preparation.percent is None %} indeterminate{% endif %}"
+                         role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                         {% if preparation.percent is not None %}aria-valuenow="{{ preparation.percent }}"{% endif %}>
+                        <div class="progress-bar" style="width: {{ preparation.percent|default_if_none:0 }}%"></div>
+                    </div>
+                    <small class="progress-detail">{{ preparation.detail }}</small>
+                </div>
+                <p class="note">Vous pouvez quitter cette page : la préparation continue sur le serveur.</p>
+            {% elif user_is_moderator and preparation.state != "unavailable" %}
+                <form method="post" action="{% url 'prepare_species_genome' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="species" value="{{ species.scientific_name }}">
+                    <button type="submit" class="btn secondary">
+                        {% if preparation.state == "failed" %}Relancer la préparation{% else %}Préparer le génome{% endif %}
+                    </button>
+                </form>
+            {% endif %}
+        </section>
+
         <section class="card goi-card">
             <h2>Gènes d'intérêt</h2>
 
@@ -178,21 +242,51 @@
                     Détection par tblastn
                     (e-value ≤ {{ goi_thresholds.evalue|stringformat:".0e" }},
                     couverture ≥ {{ goi_thresholds.min_coverage|floatformat:0 }} %,
-                    identité ≥ {{ goi_thresholds.min_identity|floatformat:0 }} %).
-                    Non détecté signifie qu'aucun homologue n'a été trouvé par tblastn avec ces seuils ;
-                    le gène peut exister sous une forme trop divergente
-                    (c'est le cas de Dsup chez <em>H. exemplaris</em>).
+                    identité ≥ {{ goi_thresholds.min_identity|floatformat:0 }} %). « Non détecté » ne signifie pas que le gène est absent : il peut être trop divergent pour être trouvé.
                 </p>
             {% else %}
                 <p class="note">
-                    La détection des gènes d'intérêt n'a pas encore été lancée.
-                    Exécutez <code>python manage.py detect_genes_of_interest</code>
-                    pour rechercher ces gènes dans les génomes de TardiGen.
+                    La recherche des gènes d'intérêt n'a pas encore été faite pour les génomes de TardiGen.
                 </p>
             {% endif %}
 
             <a href="{% url 'gene_list' %}" class="link">Voir le catalogue des gènes d'intérêt →</a>
         </section>
+
+        {% if studied_genes %}
+        <section class="card">
+            <h2>Gènes étudiés par les contributeurs</h2>
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Gène</th>
+                            <th>Rôle observé</th>
+                            <th>Référence</th>
+                            <th>Ajouté par</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for gene in studied_genes %}
+                        <tr>
+                            <td><strong>{{ gene.gene_name }}</strong></td>
+                            <td>{{ gene.observed_role }}</td>
+                            <td>
+                                {% if gene.reference_url %}
+                                    <a href="{{ gene.reference_url }}" class="link" target="_blank" rel="noopener">{{ gene.reference }}</a>
+                                {% else %}
+                                    {{ gene.reference|default:"—" }}
+                                {% endif %}
+                            </td>
+                            <td>{{ gene.contributor_name }}{% if gene.date %}<br><small class="muted">{{ gene.date }}</small>{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
 
     </div>
 
@@ -208,8 +302,7 @@
                 <dt>Nom commun</dt>
                 <dd>{{ species.name|default:"Non renseigné" }}</dd>
 
-                <dt>Taxonomie</dt>
-                <dd>{{ species.taxonomy|default:"Taxonomie non renseignée" }}</dd>
+                {% with ranks=species.taxonomy|taxonomy_ranks %}{% if ranks %}{% for label, value in ranks %}<dt>{{ label }}</dt><dd>{% if forloop.last %}<em>{{ value }}</em>{% else %}{{ value }}{% endif %}</dd>{% endfor %}{% else %}<dt>Taxonomie</dt><dd>{{ species.taxonomy|default:"Taxonomie non renseignée" }}</dd>{% endif %}{% endwith %}
             </dl>
         </section>
 
@@ -217,7 +310,7 @@
             <h2>Références scientifiques</h2>
 
             <p>
-                {{ species.references|default:"Aucune référence renseignée pour le moment." }}
+                {{ species.references|reference_links|default:"Aucune référence renseignée pour le moment." }}
             </p>
         </section>
 

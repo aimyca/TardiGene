@@ -20,6 +20,5 @@ from django.urls import path, include
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("", include("tardigene.urls")),
-    path("", include("tardigene.comparison_urls")),
 ]
 

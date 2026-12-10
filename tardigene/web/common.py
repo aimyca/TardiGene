@@ -56,10 +56,12 @@ def _normalize_assembly(
 
 # Téléchargement avec reprise
 
-def _download_file(url, local_path):
+def _download_file(url, local_path, progress=None):
     """
     Télécharge un fichier avec reprise en cas d'interruption.
     Le fichier temporaire est conservé entre les tentatives.
+    progress(downloaded, total) est appelé après chaque bloc reçu
+    (total vaut None si le serveur ne donne pas la taille).
 
     EXCLUSIVELY USED DURING DATABASE FILLING & MANAGEMENT
 
@@ -141,11 +143,15 @@ def _download_file(url, local_path):
                     )
 
                 with open(temporary.name, mode) as output:
+                    downloaded = size_before
                     for block in response.iter_content(
                         chunk_size=1024 * 1024
                     ):
                         if block:
                             output.write(block)
+                            downloaded += len(block)
+                            if progress:
+                                progress(downloaded, expected_total)
 
             size_now = os.path.getsize(temporary.name)
 
@@ -203,7 +209,7 @@ def _download_file(url, local_path):
     )
 
 
-def _download_files(assembly, types_to_download, base_folder="data"):
+def _download_files(assembly, types_to_download, base_folder="data", progress=None):
     """Télécharge les fichiers sélectionnés pour un assemblage.
 
     EXCLUSIVELY USED DURING DATABASE FILLING & MANAGEMENT
@@ -281,7 +287,7 @@ def _download_files(assembly, types_to_download, base_folder="data"):
             if os.path.exists(local_path):
                 os.remove(local_path)
 
-            success, message = _download_file(url, local_path)
+            success, message = _download_file(url, local_path, progress)
 
             if success:
                 downloaded[kind].append(local_path)

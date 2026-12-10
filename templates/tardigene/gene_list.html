@@ -144,9 +144,7 @@
         </p>
     {% else %}
         <p class="note">
-            La détection des gènes d'intérêt n'a pas encore été lancée.
-            Exécutez <code>python manage.py detect_genes_of_interest</code>
-            pour rechercher ces gènes dans les génomes de TardiGen.
+            La recherche des gènes d'intérêt n'a pas encore été faite pour les génomes de TardiGen.
         </p>
     {% endif %}
 
@@ -217,7 +215,7 @@
 
                     <td>{{ gene.start|default:"—" }}</td>
                     <td>{{ gene.end|default:"—" }}</td>
-                    <td>{{ gene.strand|default:"—" }}</td>
+                    <td>{% if gene.strand == "+" %}+{% elif gene.strand == "_" or gene.strand == "-" %}−{% else %}—{% endif %}</td>
 
                     <td>
                         {% if gene.display_protein_accession %}

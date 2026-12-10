@@ -7,6 +7,7 @@ NCBI_FTP = "https://ftp.ncbi.nlm.nih.gov"
 NGDC_API = "https://ngdc.cncb.ac.cn/gwh/api/public"
 ENSEMBL_API = "https://rest.ensembl.org"
 ENSEMBL_FTP = "https://ftp.ensemblgenomes.ebi.ac.uk/pub/metazoa/current"
+GBIF_API = "https://api.gbif.org/v1"
 
 HEADERS = {
     "Accept": "application/json",

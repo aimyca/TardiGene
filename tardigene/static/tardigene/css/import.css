@@ -330,6 +330,34 @@
     font-weight: 700;
 }
 
+.description-status {
+    margin: -6px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.description-status:empty {
+    display: none;
+}
+
+.taxonomy-status {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.taxonomy-status.is-found {
+    color: #177457;
+}
+
+.taxonomy-status.is-warning {
+    color: #a42c32;
+}
+
+#taxonomy-grid[hidden] {
+    display: none;
+}
+
 .taxonomy-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -443,5 +471,131 @@
 
     .studied-gene-remove {
         justify-self: start;
+    }
+}
+
+
+/* ----------------------------------------------------------
+   ASSEMBLAGE PUBLIC
+   ---------------------------------------------------------- */
+
+.import-who {
+    margin: -6px 0 18px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.public-assembly {
+    min-width: 0;
+    margin: 0 0 18px;
+    padding: 14px 16px 16px;
+    border: 1px solid #e3ddec;
+    border-radius: 12px;
+}
+
+.public-assembly legend {
+    padding: 0 6px;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+#import-form .public-assembly .import-hint {
+    margin: 0 0 12px;
+}
+
+.assembly-status {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.assembly-chosen {
+    color: #177457;
+}
+
+.link-button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--purple);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.manual-accession {
+    margin-top: 10px;
+}
+
+#import-form .manual-accession label {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+#import-form .manual-accession input {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 6px;
+}
+
+.assembly-results {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 10px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.assembly-result {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border: 1px solid #e3ddec;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.assembly-known {
+    color: #177457;
+    font-weight: 600;
+}
+
+.assembly-error {
+    margin: 0;
+    color: #a42c32;
+    font-size: 12px;
+}
+
+@media (max-width: 700px) {
+    .assembly-result {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+
+/* Search in progress: small spinner before the status message */
+.is-loading::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    vertical-align: -2px;
+    border: 2px solid #d6ccf5;
+    border-top-color: #6b46c1;
+    border-radius: 50%;
+    animation: tardigen-spin 0.8s linear infinite;
+}
+
+@keyframes tardigen-spin {
+    to {
+        transform: rotate(360deg);
     }
 }

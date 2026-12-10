@@ -1,4 +1,5 @@
 {% extends "tardigene/base.html" %}
+{% load reference_tags %}
 {% load static %}
 
 {% block title %}Espèces | TardiGen{% endblock %}
@@ -79,13 +80,13 @@
                 <em>{{ selected_species.scientific_name }}</em>
             </h1>
 
-            <p>{{ selected_species.description }}</p>
+            <p>{{ selected_species.description|description_text }}{% with source=selected_species.description|description_source %}{% if source %} <a href="{{ source }}" target="_blank" rel="noopener">Source : {{ source|source_label }} ↗</a>{% endif %}{% endwith %}</p>
 
             <h2>Taxonomie</h2>
-            <p>{{ selected_species.taxonomy|default:"Non renseignée" }}</p>
+            {% with ranks=selected_species.taxonomy|taxonomy_ranks %}{% if ranks %}<dl style="display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0">{% for label, value in ranks %}<dt style="font-weight: 600; color: #6b6488">{{ label }}</dt><dd style="margin: 0">{% if forloop.last %}<em>{{ value }}</em>{% else %}{{ value }}{% endif %}</dd>{% endfor %}</dl>{% else %}<p>{{ selected_species.taxonomy|default:"Non renseignée" }}</p>{% endif %}{% endwith %}
 
             <h2>Références scientifiques</h2>
-            <p>{{ selected_species.references|default:"Aucune référence renseignée pour le moment." }}</p>
+            <p>{{ selected_species.references|reference_links|default:"Aucune référence renseignée pour le moment." }}</p>
 
             <div class="actions">
                 <a href="{% url 'species_detail' %}?species={{ selected_species.scientific_name|urlencode }}" class="btn">

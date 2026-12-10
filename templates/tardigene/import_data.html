@@ -49,6 +49,14 @@
 
     <h2>Nouvelle contribution</h2>
 
+    <p class="import-who">
+        {% if user_is_moderator %}
+            Vous êtes modérateur : vos données sont ajoutées directement à TardiGen.
+        {% else %}
+            Votre contribution sera vérifiée par un modérateur avant d'être ajoutée à TardiGen.
+        {% endif %}
+    </p>
+
     <form
         id="import-form"
         method="post"
@@ -56,24 +64,7 @@
     >
         {% csrf_token %}
 
-        <!-- TYPE DE FICHIER -->
-
-        <div class="form-grid">
-
-            <label for="data-type" class="wide">
-                Type de fichier *
-
-                <select id="data-type" name="data_type" required>
-                    <option value="protein">Protéines (FASTA)</option>
-                    <option value="genome">Génome (FASTA)</option>
-                    <option value="annotation">Annotations (GFF3 / GTF)</option>
-                    <option value="csv">Tableau de gènes (CSV)</option>
-                </select>
-            </label>
-
-        </div>
-
-        <!-- CHOIX DE L'ESPÈCE -->
+<!-- CHOIX DE L'ESPÈCE -->
 
         <div class="species-mode-group">
 
@@ -122,7 +113,8 @@
                     <option value="">Sélectionner une espèce</option>
 
                     {% for species in species_list %}
-                        <option value="{{ species.scientific_name }}">
+                        <option value="{{ species.scientific_name }}"
+                            {% if form_data.species == species.scientific_name %}selected{% endif %}>
                             {{ species.scientific_name }}
                         </option>
                     {% endfor %}
@@ -140,7 +132,7 @@
             hidden
         >
 
-            <label for="new-species-name">
+            <label for="new-species-name" class="wide">
                 Nom scientifique de l'espèce *
 
                 <input
@@ -168,35 +160,21 @@
 
             </label>
 
-            <label for="assembly-accession">
-                Numéro d'accession de l'assemblage
-                (facultatif)
-
-            <input
-                type="text"
-                id="assembly-accession"
-                name="assembly_accession"
-                data-check-url="{% url 'check_ncbi_accession' %}"
-                placeholder="Ex. GCA_001949185.1"
-                aria-describedby="ncbi-accession-message"
-                disabled
-            >
-
-            <small
-                id="ncbi-accession-message"
-                role="status"
-                aria-live="polite"
-                hidden
-            ></small>
-
-            </label>
-
             <!-- TAXONOMY: optional, one field per rank -->
 
-            <fieldset class="taxonomy-fields wide">
+            <fieldset class="taxonomy-fields wide" id="taxonomy-fields"
+                      data-taxonomy-url="{% url 'species_taxonomy' %}">
                 <legend>Taxonomie (facultative)</legend>
 
-                <div class="taxonomy-grid">
+                <!-- Filled from GBIF once the name is typed (import_data.js) -->
+                <p class="taxonomy-status" id="taxonomy-status" role="status" aria-live="polite">
+                    La taxonomie sera recherchée automatiquement à partir du nom de l'espèce.
+                </p>
+                <button type="button" id="edit-taxonomy" class="link-button" hidden>
+                    Modifier la taxonomie
+                </button>
+
+                <div class="taxonomy-grid" id="taxonomy-grid" hidden>
                     <label for="taxonomy-phylum">
                         Embranchement
                         <input type="text" id="taxonomy-phylum" class="taxonomy-rank"
@@ -244,13 +222,87 @@
                 ></textarea>
             </label>
 
+            <!-- Filled from Wikipedia once the name is typed (import_data.js) -->
+            <p class="description-status wide" id="description-status" role="status" aria-live="polite"
+               data-description-url="{% url 'species_description' %}"></p>
+            <input type="hidden" id="new-species-description-source" name="new_species_description_source" disabled>
+
         </div>
+
+        <!-- ASSEMBLAGE PUBLIC (FACULTATIF)
+             The assemblies of the chosen species are searched automatically
+             (NCBI, Ensembl Metazoa). NGDC-CNCB can only be searched with a
+             GWH number: the number field opens on demand. -->
+
+        <fieldset class="public-assembly" data-search-url="{% url 'search_public_assemblies' %}">
+            <legend>Assemblage public (facultatif)</legend>
+
+            <small class="import-hint">
+                Si l'espèce a un assemblage dans NCBI, Ensembl Metazoa ou NGDC-CNCB,
+                ses statistiques (taille, N50, GC, BUSCO…) sont récupérées automatiquement
+                et son génome est préparé pour le BLAST : le fichier devient alors facultatif.
+            </small>
+
+            <p id="assembly-status" class="assembly-status" aria-live="polite">
+                Choisissez l'espèce : ses assemblages publics seront recherchés automatiquement.
+            </p>
+
+            <div id="assembly-results" class="assembly-results" hidden></div>
+
+            <button type="button" id="show-manual-accession" class="link-button">
+                Saisir un numéro d'assemblage
+            </button>
+
+            <div id="manual-accession" class="manual-accession"
+                 {% if not form_data.assembly_accession %}hidden{% endif %}>
+                <label for="assembly-accession">
+                    Numéro d'assemblage (NCBI ou NGDC)
+
+                    <input
+                        type="text"
+                        id="assembly-accession"
+                        name="assembly_accession"
+                        value="{{ form_data.assembly_accession|default:'' }}"
+                        data-check-url="{% url 'check_ncbi_accession' %}"
+                        placeholder="Ex. GCA_001949185.1 ou GWHDUDB00000000"
+                        aria-describedby="ncbi-accession-message"
+                        autocomplete="off"
+                    >
+                </label>
+            </div>
+
+            <small
+                id="ncbi-accession-message"
+                role="status"
+                aria-live="polite"
+                hidden
+            ></small>
+
+            <!-- Filled when an assembly is chosen in the search results -->
+            <input type="hidden" id="assembly-source" name="assembly_source">
+            <input type="hidden" id="assembly-identifier" name="assembly_identifier">
+        </fieldset>
+
 
         <!-- IMPORTATION DU FICHIER -->
 
         <div class="upload">
 
             <h2>Importer un fichier</h2>
+
+            <div class="form-grid">
+                <label for="data-type" class="wide">
+                Type de fichier *
+
+                <select id="data-type" name="data_type" required>
+                    <option value="protein">Protéines (FASTA)</option>
+                    <option value="genome">Génome (FASTA)</option>
+                    <option value="annotation">Annotations (GFF3 / GTF)</option>
+                    <option value="csv">Tableau de gènes (CSV)</option>
+                </select>
+            </label>
+            </div>
+
 
             <label
                 class="dropzone"
@@ -264,7 +316,8 @@
                 >
 
                 <b>
-                    Choisissez votre fichier biologique *
+                    Choisissez votre fichier biologique
+                    <span id="file-required-mark">*</span>
                 </b>
 
                 <span>
@@ -311,6 +364,7 @@
                     type="text"
                     id="data-origin"
                     name="origin"
+                    value="{{ form_data.origin|default:'' }}"
                     placeholder="Laboratoire ou base de référence"
                     required
                 >
@@ -322,7 +376,9 @@
                 <input
                     type="text"
                     id="data-doi"
+                    data-publications-url="{% url 'assembly_publications' %}"
                     name="doi"
+                    value="{{ form_data.doi|default:'' }}"
                     placeholder="DOI ou PMID"
                 >
             </label>
@@ -335,7 +391,7 @@
                     id="contributor-name"
                     name="contributor_name"
                     placeholder="Prénom et nom"
-                    value="{{ user.get_full_name }}"
+                    value="{{ form_data.contributor_name|default:user.get_full_name }}"
                     autocomplete="name"
                     required
                 >
@@ -349,7 +405,7 @@
                     id="contributor-email"
                     name="contributor_email"
                     placeholder="nom@institution.fr"
-                    value="{{ user.email }}"
+                    value="{{ form_data.contributor_email|default:user.email }}"
                     autocomplete="email"
                     required
                 >
@@ -365,6 +421,7 @@
                     type="text"
                     id="contributor-institution"
                     name="institution"
+                    value="{{ form_data.institution|default:'' }}"
                     placeholder="Laboratoire, université ou organisme"
                 >
             </label>
@@ -372,22 +429,17 @@
         </div>
 
 
-        <!-- GÈNES ÉTUDIÉS (FACULTATIF)
-             Field names follow the Django formset convention (prefix "studied_genes"),
-             so the back-end can read them with
-             formset_factory(StudiedGeneForm)(request.POST, prefix="studied_genes"):
-               studied_genes-TOTAL_FORMS        number of rows sent
-               studied_genes-<i>-gene_name      gene name (required in a filled row)
-               studied_genes-<i>-observed_role  observed role (required in a filled row)
-               studied_genes-<i>-reference      DOI or PMID (optional)
-             <i> = 0, 1, 2... (renumbered by import_data.js after each removal). -->
+        <!-- STUDIED GENES (optional): one row per gene, fields studied_genes-<i>-gene_name,
+             -observed_role and -reference, plus studied_genes-TOTAL_FORMS. Read by
+             ImportForm.studied_genes() (import_forms.py); import_data.js renumbers the rows. -->
 
         <fieldset class="studied-genes" id="studied-genes">
             <legend>Gènes étudiés (facultatif)</legend>
 
             <small class="import-hint">
-                Indiquez les gènes étudiés dans ces données, le rôle observé
-                et, si possible, la publication correspondante (DOI ou PMID).
+                Indiquez les gènes que vous avez étudiés dans ces données et le rôle observé.
+                Ils s'afficheront sur la fiche de l'espèce après validation.
+                Référence : laissez vide si c'est la même publication que plus haut.
             </small>
 
             <input type="hidden" name="studied_genes-TOTAL_FORMS" id="id_studied_genes-TOTAL_FORMS" value="0">
@@ -488,10 +540,11 @@
                 type="submit"
                 class="btn"
             >
-                Vérifier mon fichier
+                {% if user_is_moderator %}Ajouter à TardiGen{% else %}Envoyer ma contribution{% endif %}
             </button>
 
         </div>
+
 
     </form>
 

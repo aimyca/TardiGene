@@ -36,19 +36,19 @@
 
     <div class="metric">
         <small>Contributions</small>
-        <strong>{{ stats.total|default:"4" }}</strong>
+        <strong>{{ stats.total|default:"0" }}</strong>
         <span>fichiers importés</span>
     </div>
 
     <div class="metric">
         <small>En attente</small>
-        <strong>{{ stats.pending|default:"2" }}</strong>
+        <strong>{{ stats.pending|default:"0" }}</strong>
         <span>en cours de vérification</span>
     </div>
 
     <div class="metric">
         <small>Validées</small>
-        <strong>{{ stats.valid|default:"1" }}</strong>
+        <strong>{{ stats.valid|default:"0" }}</strong>
         <span>ajoutées au catalogue</span>
     </div>
 
@@ -61,7 +61,7 @@
 
     <div class="card-title">
         <h2>Contributions</h2>
-        <span class="muted">{{ contributions|length|default:"4" }} résultat(s)</span>
+        <span class="muted">{{ contributions|length }} résultat(s)</span>
     </div>
 
     <!-- FILTRES -->
@@ -140,7 +140,7 @@
                             <strong>{{ item.filename }}</strong>
                             <small>{{ item.origin }}</small>
                         </td>
-                        <td>{{ item.data_type }}</td>
+                        <td>{{ item.data_type_label }}</td>
                         <td><em>{{ item.species }}</em></td>
                         <td>
                             {{ item.contributor_name }}
@@ -148,66 +148,17 @@
                         </td>
                         <td>
                             <span class="status {{ item.status }}">
-                                {{ item.get_status_display }}
+                                {{ item.status_label }}
                             </span>
+                            {% if item.review_comment %}<small>{{ item.review_comment }}</small>{% endif %}
                         </td>
                     </tr>
                 {% empty %}
                     <tr>
-                        <td>05/12/2026</td>
-                        <td>
-                            <strong>hexemplaris_proteins.faa</strong>
-                            <small>NCBI</small>
+                        <td colspan="6" class="muted">
+                            Aucune contribution pour le moment.
+                            <a href="{% url 'import_data' %}" class="link">Importer des données →</a>
                         </td>
-                        <td>Protéines (FASTA)</td>
-                        <td><em>Hypsibius exemplaris</em></td>
-                        <td>
-                            Contributeur exemple
-                            <small>Université de Bordeaux</small>
-                        </td>
-                        <td><span class="status pending">En attente</span></td>
-                    </tr>
-                    <tr>
-                        <td>03/12/2026</td>
-                        <td>
-                            <strong>rvarieornatus_annotation.gff3</strong>
-                            <small>Ensembl Metazoa</small>
-                        </td>
-                        <td>Annotations (GFF3 / GTF)</td>
-                        <td><em>Ramazzottius varieornatus</em></td>
-                        <td>
-                            Contributeur exemple
-                            <small>Université de Bordeaux</small>
-                        </td>
-                        <td><span class="status valid">Validé</span></td>
-                    </tr>
-                    <tr>
-                        <td>01/12/2026</td>
-                        <td>
-                            <strong>genes_stress.csv</strong>
-                            <small>Laboratoire</small>
-                        </td>
-                        <td>Tableau de gènes (CSV)</td>
-                        <td><em>Hypsibius exemplaris</em></td>
-                        <td>
-                            Contributeur exemple
-                            <small>Université de Bordeaux</small>
-                        </td>
-                        <td><span class="status pending">En attente</span></td>
-                    </tr>
-                    <tr>
-                        <td>28/11/2026</td>
-                        <td>
-                            <strong>genome_test.txt</strong>
-                            <small>—</small>
-                        </td>
-                        <td>Génome (FASTA)</td>
-                        <td><em>Paramacrobiotus metropolitanus</em></td>
-                        <td>
-                            Contributeur exemple
-                            <small>Université de Bordeaux</small>
-                        </td>
-                        <td><span class="status bad">Refusé</span></td>
                     </tr>
                 {% endfor %}
             </tbody>
