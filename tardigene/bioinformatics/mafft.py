@@ -1,15 +1,15 @@
 import subprocess
 from pathlib import Path
-from .fasta_utils import validate_fasta
+from .fasta_utils import validate_fasta, MAFFT_ALPHABET
 from Bio import AlignIO
 from Bio.Seq import Seq
 from Bio.SeqRecord import SeqRecord
 from Bio import SeqIO
 
-def run_mafft(input_path, output_path, num_threads=2):
-    input_path = Path(input_path)
+def run_mafft(input_path, output_path, num_threads=2, timeout=300):
+    input_path = Path(input_path, alphabet=MAFFT_ALPHABET)
     output_path = Path(output_path)
-    records = validate_fasta(input_path)
+    records = validate_fasta(input_path, alphabet=MAFFT_ALPHABET)
     if len(records) < 2:
         raise ValueError("Au moins deux séquences sont nécessaires pour réaliser un alignement multiple.")
     if not isinstance(num_threads, int) or num_threads < 1:
@@ -23,13 +23,20 @@ def run_mafft(input_path, output_path, num_threads=2):
     ]
     try:
         result = subprocess.run(
-        command,
-        check=True,
-        capture_output=True,
-        text=True
-    )
+            command,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=timeout
+        )
+    except subprocess.TimeoutExpired as e:
+        raise RuntimeError(
+            f"L'alignement MAFFT a dépassé {timeout} secondes."
+        ) from e
     except subprocess.CalledProcessError as e:
-        raise RuntimeError(f"Échec de l'alignement MAFFT : {e.stderr}") from e
+        raise RuntimeError(
+            f"Échec de l'alignement MAFFT : {e.stderr}"
+        ) from e
 
     if input_path.resolve() == output_path.resolve():
         raise ValueError("Les fichiers d'entrée et de sortie doivent être différents.")
@@ -38,7 +45,7 @@ def run_mafft(input_path, output_path, num_threads=2):
     return output_path
 
 def validate_alignment(input_path, output_path):
-    records = validate_fasta(input_path)
+    records = validate_fasta(input_path, alphabet=MAFFT_ALPHABET)    
     alignment = AlignIO.read(output_path, "fasta")
     if len(records) != len(alignment):
         raise ValueError("Le nombre de séquences avant et après alignement est différent.")
@@ -51,7 +58,7 @@ def validate_alignment(input_path, output_path):
     if input_ids != output_ids:
         raise ValueError("Les identifiants des séquences avant et après alignement sont différents.")
     input_sequences = {
-        record.id: str(record.seq).upper()
+        record.id: str(record.seq).replace("-", "").upper()
         for record in records
     }
     output_sequences = {

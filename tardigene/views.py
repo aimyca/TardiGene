@@ -281,7 +281,40 @@ def sequence_analysis(request):
 
     if request.method == "POST":
         try:
-            if tool == "mafft":
+            if tool == "blast_to_mafft":
+
+                context["active_tab"] = "mafft"
+
+                fasta = request.session.get("blast_query")
+                hits = request.session.get("blast_hits", [])
+
+                if not fasta or not hits:
+                    raise ValueError("Aucun résultat BLAST disponible.")
+
+                selected_indices = [
+                    int(index)
+                    for index in request.POST.getlist("selected_hits")
+                ]
+
+                if any(index < 0 or index >= len(hits)
+                       for index in selected_indices):
+                    raise ValueError("Sélection de hits invalide.")
+
+                selected_hits = [
+                    hits[index]
+                    for index in dict.fromkeys(selected_indices)
+                ]
+
+                mafft_fasta = analysis.prepare_blast_mafft(
+                    fasta,
+                    selected_hits
+                )
+
+                context["form"] = {
+                    "mafft_sequences": mafft_fasta
+                }
+
+            elif tool == "mafft":
                 fasta = _fasta_from_request(request, "mafft_sequences", "mafft_file")
                 context["alignment"], context["alignment_fasta"] = (
                     analysis.run_mafft_alignment(fasta)
@@ -311,6 +344,8 @@ def sequence_analysis(request):
                     hit["strand_label"] = blast_strand_label(hit.get("sstrand"))
                 context["blast_hits"] = hits
                 context["blast_done"] = True
+                request.session["blast_query"] = fasta
+                request.session["blast_hits"] = hits
 
         except (ValueError, RuntimeError, FileNotFoundError) as error:
             context[context["active_tab"] + "_error"] = str(error)
