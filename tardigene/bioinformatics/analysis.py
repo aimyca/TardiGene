@@ -25,6 +25,7 @@ from django.conf import settings
 
 from .blast import BLAST_TASKS, run_blast_multiple
 from .fasta_utils import DNA_ALPHABET
+from .mafft import run_mafft, prepare_mafft_input
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024   # 10 Mo par fichier envoyé
 MAX_MAFFT_SEQUENCES = 200
@@ -167,46 +168,83 @@ def check_mafft_characters(records):
                 "Seuls les nucléotides et les acides aminés sont acceptés."
             )
 
+def prepare_blast_mafft(fasta_text, selected_hits):
+    """
+    Prépare un fichier FASTA contenant la séquence
+    requête BLAST et les hits sélectionnés.
+    """
 
+    if not selected_hits:
+        raise ValueError("Aucun hit BLAST sélectionné.")
+
+    if len(selected_hits) + 1 > MAX_MAFFT_SEQUENCES:
+        raise ValueError(
+            f"{MAX_MAFFT_SEQUENCES} séquences maximum par alignement."
+        )
+
+    with tempfile.TemporaryDirectory(prefix="tardigene_blast_mafft_") as tmp:
+
+        query_path = Path(tmp) / "query.fasta"
+        output_path = Path(tmp) / "mafft_input.fasta"
+
+        query_path.write_text(fasta_text, encoding="utf-8")
+
+        prepare_mafft_input(
+            query_path=query_path,
+            selected_hits=selected_hits,
+            output_path=output_path
+        )
+
+        return output_path.read_text(encoding="utf-8")
+    
 def run_mafft_alignment(fasta_text):
     """
-    Aligne les séquences avec MAFFT (--auto).
-    Retourne (données pour l'affichage, alignement complet au format FASTA).
+    Aligne les séquences avec MAFFT.
+    Retourne les données pour l'affichage et
+    l'alignement complet au format FASTA.
     """
+
     records = list(SeqIO.parse(StringIO(fasta_text), "fasta"))
 
     if len(records) < 2:
         raise ValueError("MAFFT nécessite au moins deux séquences FASTA.")
+
     if len(records) > MAX_MAFFT_SEQUENCES:
-        raise ValueError(f"{MAX_MAFFT_SEQUENCES} séquences maximum par alignement.")
+        raise ValueError(
+            f"{MAX_MAFFT_SEQUENCES} séquences maximum par alignement."
+        )
+
     if any(len(record.seq) == 0 for record in records):
         raise ValueError("Une des séquences est vide.")
+
     check_mafft_characters(records)
 
-    mafft = shutil.which("mafft")
-    if mafft is None:
+    if shutil.which("mafft") is None:
         raise RuntimeError("MAFFT est introuvable sur le PATH du serveur.")
 
     with tempfile.TemporaryDirectory(prefix="tardigene_mafft_") as tmp:
+
         input_path = Path(tmp) / "input.fasta"
+        output_path = Path(tmp) / "alignment.fasta"
+
         SeqIO.write(records, input_path, "fasta")
 
-        try:
-            result = subprocess.run(
-                [mafft, "--auto", "--quiet", str(input_path)],
-                check=True, capture_output=True, text=True, timeout=MAFFT_TIMEOUT,
-            )
-        except subprocess.CalledProcessError as error:
-            raise RuntimeError(f"Échec de MAFFT : {error.stderr.strip()}") from error
-        except subprocess.TimeoutExpired as error:
-            raise RuntimeError("MAFFT a dépassé le temps limite (5 min).") from error
+        run_mafft(
+            input_path=input_path,
+            output_path=output_path,
+            num_threads=2,
+            timeout=MAFFT_TIMEOUT
+        )
 
-    aligned = list(SeqIO.parse(StringIO(result.stdout), "fasta"))
+        aligned = list(SeqIO.parse(output_path, "fasta"))
+
     if not aligned:
         raise RuntimeError("MAFFT n'a renvoyé aucun alignement.")
 
-    # Séquences en majuscules, noms des séquences inchangés
-    aligned_fasta = "".join(f">{record.description}\n{str(record.seq).upper()}\n" for record in aligned)
+    aligned_fasta = "".join(
+        f">{record.description}\n{str(record.seq).upper()}\n"
+        for record in aligned
+    )
 
     return build_alignment_view(aligned), aligned_fasta
 

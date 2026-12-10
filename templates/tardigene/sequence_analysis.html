@@ -166,6 +166,9 @@
         <h2 class="results-title">Résultats</h2>
 
         {% if blast_hits %}
+            <form method="post" id="blast-to-mafft-form">
+                {% csrf_token %}
+                <input type="hidden" name="tool" value="blast_to_mafft">
             <p class="muted">{{ blast_hits|length }} alignement(s), du plus significatif au moins significatif.</p>
 
             <div class="table-scroll">
@@ -173,6 +176,7 @@
                     <thead>
                         <tr>
                             <th>Espèce</th>
+                            <th>Sélection</th>
                             <th>Séquence cible</th>
                             <th>Identité (%)</th>
                             <th>Longueur</th>
@@ -186,6 +190,12 @@
                     <tbody>
                         {% for hit in blast_hits %}
                             <tr>
+                                <td>
+                                    <input type="checkbox"
+                                        name="selected_hits"
+                                        value="{{ forloop.counter0 }}"
+                                        aria-label="Sélectionner le hit {{ forloop.counter }}">
+                                </td>
                                 <td><em>{{ hit.species }}</em></td>
                                 <td>
                                     {% if hit.target_url %}
@@ -207,6 +217,12 @@
                     </tbody>
                 </table>
             </div>
+            <div class="actions">
+                <button type="submit" class="btn">
+                    Envoyer les hits sélectionnés vers MAFFT
+                </button>
+            </div>
+        </form>
         {% else %}
             <div class="message">
                 Aucun alignement significatif trouvé. Essayez une E-value plus élevée
