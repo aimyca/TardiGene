@@ -125,6 +125,12 @@ def add_to_catalogue(data, file_path):
         record.description = record.description or data.get("new_species_description", "")
         record.save()
 
+    # The publication given at import becomes the species reference if it has none
+    doi = (data.get("doi") or "").strip()
+    if doi and not record.references:
+        record.references = doi
+        record.save(update_fields=["references"])
+
     assembly = None
     if data["public_assembly"]:
         source, identifier, accession = data["public_assembly"]
@@ -313,6 +319,7 @@ def data_from_contribution(contribution):
         "new_species_description": contribution.get("new_species_description", ""),
         "public_assembly": tuple(public_assembly) if public_assembly else None,
         "data_type": contribution.get("data_type"),
+        "doi": contribution.get("doi", ""),
     }
 
 
@@ -407,18 +414,3 @@ def studied_genes_of(species_name):
                 "date": french_date(contribution.get("created_at", "")),
             })
     return genes
-
-
-# Copy the publication (DOI/PMID) given at import into the species record
-_add_to_catalogue_without_reference = add_to_catalogue
-
-
-def add_to_catalogue(data, *args, **kwargs):
-    result = _add_to_catalogue_without_reference(data, *args, **kwargs)
-    from .models import Record
-    doi = (data.get("doi") or "").strip()
-    if doi:
-        Record.objects.filter(
-            scientific_name__iexact=data["species_name"], references=""
-        ).update(references=doi)
-    return result

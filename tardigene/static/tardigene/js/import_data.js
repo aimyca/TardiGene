@@ -304,6 +304,7 @@ document.addEventListener("DOMContentLoaded", function () {
             taxonomyStatus.textContent = text;
             taxonomyStatus.classList.toggle("is-found", state === "found");
             taxonomyStatus.classList.toggle("is-warning", state === "warning");
+            taxonomyStatus.classList.toggle("is-loading", text.endsWith("…"));
         }
 
         function fillTaxonomy(ranks) {
@@ -454,6 +455,7 @@ document.addEventListener("DOMContentLoaded", function () {
             descriptionSearchedName = name;
             const currentRequest = ++descriptionRequest;
             clearAutoDescription();
+            descriptionStatus.classList.remove("is-loading");
 
             // A description typed by the user is never replaced
             if (!name || descriptionField.value.trim()) {
@@ -462,6 +464,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             descriptionStatus.textContent = "Recherche d'une description (Wikipédia, puis GBIF)…";
+            descriptionStatus.classList.add("is-loading");
 
             let data = null;
             try {
@@ -476,6 +479,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (currentRequest !== descriptionRequest) {
                 return;
             }
+            descriptionStatus.classList.remove("is-loading");
 
             if (!data || !data.found) {
                 descriptionStatus.textContent = data
@@ -845,6 +849,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 publicationField.after(status);
             }
             status.textContent = "Recherche de la publication liée sur NCBI…";
+            status.classList.add("is-loading");
 
             let data = null;
             try {
@@ -859,6 +864,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (current !== publicationRequest) {
                 return;
             }
+            status.classList.remove("is-loading");
 
             if (data && data.pmids && data.pmids.length) {
                 publicationField.value = data.pmids[0];
@@ -911,6 +917,7 @@ document.addEventListener("DOMContentLoaded", function () {
         function setStatus(text) {
             assemblyStatus.textContent = text;
             assemblyStatus.hidden = !text;
+            assemblyStatus.classList.toggle("is-loading", text.endsWith("…"));
         }
 
         function openManualAccession(focus) {
@@ -967,6 +974,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         function showChosenAssembly(result) {
             assemblyStatus.textContent = "";
+            assemblyStatus.classList.remove("is-loading");
             assemblyStatus.hidden = false;
 
             const text = document.createElement("span");
