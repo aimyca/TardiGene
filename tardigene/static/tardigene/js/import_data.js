@@ -1034,7 +1034,7 @@ document.addEventListener("DOMContentLoaded", function () {
             Object.entries(data.errors || {}).forEach(([source, error]) => {
                 const line = document.createElement("p");
                 line.className = "assembly-error";
-                line.textContent = source + " ne répond pas pour le moment (" + error + ").";
+                line.textContent = source + " ne répond pas pour le moment. Réessayez plus tard.";
                 assemblyResults.appendChild(line);
             });
 
@@ -1363,6 +1363,17 @@ document.addEventListener("DOMContentLoaded", function () {
                         "Format de fichier non accepté. " +
                         "Formats autorisés : " +
                         extensions.join(", "),
+                        true
+                    );
+                    return;
+                }
+
+                // Same limit as MAX_UPLOAD_SIZE in import_forms.py
+                if (file && file.size > 500 * 1024 * 1024) {
+                    showImportMessage(
+                        "Fichier trop volumineux (" +
+                        Math.round(file.size / (1024 * 1024)) +
+                        " Mo) : la taille maximale est de 500 Mo.",
                         true
                     );
                     return;

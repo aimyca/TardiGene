@@ -17,6 +17,9 @@ ALLOWED_EXTENSIONS = {
 
 PUBLIC_SOURCES = ("NCBI", "ENSEMBL", "NGDC")
 
+# Largest file accepted at import (the same limit is checked in import_data.js)
+MAX_UPLOAD_SIZE = 500 * 1024 * 1024
+
 NCBI_ACCESSION = re.compile(r"^GC[AF]_\d{9}\.\d+$")
 NGDC_ACCESSION = re.compile(r"^GWH[A-Z]{4}\d{8}(\.\d+)?$")
 DOI_OR_PMID = re.compile(
@@ -97,6 +100,10 @@ class ImportForm(forms.Form):
             if Path(upload.name).suffix.lower() not in extensions:
                 raise forms.ValidationError(
                     "Format de fichier non accepté. Formats autorisés : " + ", ".join(extensions))
+            if upload.size > MAX_UPLOAD_SIZE:
+                raise forms.ValidationError(
+                    f"Fichier trop volumineux ({upload.size // (1024 * 1024)} Mo) : "
+                    f"la taille maximale est de {MAX_UPLOAD_SIZE // (1024 * 1024)} Mo.")
         elif not data["public_assembly"]:
             raise forms.ValidationError(
                 "Ajoutez un fichier, ou choisissez un assemblage public de l'espèce.")
