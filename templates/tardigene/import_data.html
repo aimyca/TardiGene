@@ -429,15 +429,9 @@
         </div>
 
 
-        <!-- GÈNES ÉTUDIÉS (FACULTATIF)
-             Field names follow the Django formset convention (prefix "studied_genes"),
-             so the back-end can read them with
-             formset_factory(StudiedGeneForm)(request.POST, prefix="studied_genes"):
-               studied_genes-TOTAL_FORMS        number of rows sent
-               studied_genes-<i>-gene_name      gene name (required in a filled row)
-               studied_genes-<i>-observed_role  observed role (required in a filled row)
-               studied_genes-<i>-reference      DOI or PMID (optional)
-             <i> = 0, 1, 2... (renumbered by import_data.js after each removal). -->
+        <!-- STUDIED GENES (optional): one row per gene, fields studied_genes-<i>-gene_name,
+             -observed_role and -reference, plus studied_genes-TOTAL_FORMS. Read by
+             ImportForm.studied_genes() (import_forms.py); import_data.js renumbers the rows. -->
 
         <fieldset class="studied-genes" id="studied-genes">
             <legend>Gènes étudiés (facultatif)</legend>

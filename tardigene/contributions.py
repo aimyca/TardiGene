@@ -1,13 +1,6 @@
 """
-What happens when the import form is sent.
-
-Moderators add the data to TardiGen at once. Other contributors' imports are
-kept as "pending" until a moderator validates or refuses them. Once an import
-is added, the genome of the species is prepared for BLAST in the background.
-
-Until the Contribution table exists, each import is written as a JSON file in
-data/imports/contributions/ and its biological file in data/imports/files/
-(the data/ folder is not tracked by git).
+Processing of the import form: moderators' imports are added at once, the
+others wait for a moderator. Imports are kept as JSON files in data/imports/.
 """
 
 import json
@@ -54,12 +47,7 @@ def save_uploaded_file(upload, species_name):
 
 
 def file_statistics(path, data_type):
-    """
-    Statistics of an uploaded file (genome, annotations or proteins).
-
-    Also checks the file: an invalid file raises ImportRefused with the reason.
-    A gene table (CSV) has no statistics: returns None.
-    """
+    """Statistics of an uploaded file (None for a CSV); raises ImportRefused if invalid."""
     if data_type == "csv":
         try:
             read_genes_csv(path)
@@ -78,12 +66,7 @@ def file_statistics(path, data_type):
 
 
 def same_assembly_id(accession):
-    """
-    Assembly already in TardiGen that is the same genome as this accession, or None.
-
-    GenBank (GCA_) and RefSeq (GCF_) numbers with the same digits are one genome:
-    GCA_019649055.1 and GCF_019649055.1 must not be added twice.
-    """
+    """Assembly already in TardiGen for this accession (GCA_/GCF_ twins count as one), or None."""
     if Assembly.objects.filter(id=accession).exists():
         return accession
     if accession[:4] in ("GCA_", "GCF_"):
@@ -111,12 +94,7 @@ def add_file_statistics(assembly_id, record, stats):
 
 @transaction.atomic
 def add_to_catalogue(data, file_path):
-    """
-    Add an import to TardiGen (moderators only).
-
-    The public assembly, if any, is read in its database (NCBI, Ensembl, NGDC);
-    the uploaded file then completes the values the database does not give.
-    """
+    """Add an import to TardiGen: the public assembly first, then the file fills the gaps."""
     species_name = data["species_name"]
     record = importer.get_record(species_name)
 
@@ -170,11 +148,7 @@ def add_to_catalogue(data, file_path):
 
 
 def save_contribution(data, file_path, user, status, stats=None):
-    """
-    Keep a trace of the import (JSON file), until the Contribution table exists.
-
-    status: "pending" (waiting for a moderator) or "valid" (added by a moderator).
-    """
+    """Save the import as a JSON file; status is "pending" or "valid"."""
     RECORDS_DIR.mkdir(parents=True, exist_ok=True)
     now = datetime.now()
 
@@ -220,12 +194,7 @@ def ncbi_assembly_of(species_name):
 
 
 def prepare_genome(species_name, data_type=None, file_path=None, assembly=None):
-    """
-    Start the background preparation of the species' genome for BLAST.
-
-    An uploaded genome is used first; otherwise the NCBI assembly is downloaded.
-    Returns the preparation status, or None if the species is already ready.
-    """
+    """Start the background preparation of the species genome; None if it is already ready."""
     genome_file = file_path if data_type == "genome" else None
     if genome_file is None and genomes.has_blast_db(species_name):
         return None  # already ready: nothing new to prepare
@@ -384,12 +353,7 @@ def french_date(iso_date):
 
 
 def studied_genes_of(species_name):
-    """
-    Genes studied by contributors for one species, from validated imports only.
-
-    Reads the JSON files of data/imports/contributions/; when the Contribution
-    table exists, only this function has to read the table instead.
-    """
+    """Genes studied by contributors for one species, from validated imports."""
     genes = []
     for path in sorted(RECORDS_DIR.glob("*.json")):
         try:

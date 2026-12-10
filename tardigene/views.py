@@ -34,10 +34,8 @@ from .web.wikipedia import split_source, wikipedia_summary, species_summary, sou
 
 
 
-# Page d'accueil
-# The search bar sends ?scope=species|gene|all&q=...: species go to the
-# species list, genes and "Tout" to the gene list (which also links to the
-# matching species)
+# Home page. The search bar sends ?scope=species|gene|all&q=...: species go to
+# the species list, genes and "Tout" to the gene list.
 def index(request):
     q = request.GET.get("q", "").strip()
     if q:
@@ -119,10 +117,9 @@ def species_detail(request):
 def gene_list(request):
     q = request.GET.get("q", "").strip()
 
-    # Récupérer les gènes de la base SQLite
     genes = Gene.objects.all().order_by("gene_id")
 
-    # Filtrer par nom, identifiant ou accession
+    # Search by name, identifier, protein accession or species
     if q:
         genes = genes.filter(
             Q(gene_name__icontains=q) |
@@ -131,7 +128,6 @@ def gene_list(request):
             Q(assembly__species__scientific_name__icontains=q)
         )
 
-    # 50 gènes par page
     page = Paginator(genes, 50).get_page(request.GET.get("page"))
 
     # Genes of interest (first page only): the whole catalogue without search,
@@ -142,7 +138,6 @@ def gene_list(request):
     show_goi = bool(goi_genes)
     goi_results = load_detection_results() if show_goi else None
 
-    # Envoyer les données au template HTML
     return render(request, "tardigene/gene_list.html", {
         "genes": page,
         "page": page,

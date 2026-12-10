@@ -1,8 +1,4 @@
-"""
-Data shown on the gene page (gene_detail): only what exists, and one list of
-what is missing, so that a gene imported from a bare FASTA does not show a
-page full of empty values, while a well annotated gene shows everything.
-"""
+"""Data shown on the gene page: the fields that exist and the list of the missing ones."""
 
 import re
 from urllib.parse import quote
@@ -47,10 +43,7 @@ def clean_sequence(gene):
 
 
 def sequence_lines(sequence, width=SEQUENCE_LINE):
-    """
-    Lines of `width` letters with the position of their first letter,
-    right-aligned: [{"position": "  1", "letters": "MKV..."}, {"position": " 61", ...}].
-    """
+    """Sequence cut into lines of `width` letters, each with the position of its first letter."""
     starts = range(1, len(sequence) + 1, width)
     size = len(str(starts[-1])) if starts else 1
     return [{"position": str(start).rjust(size), "letters": sequence[start - 1:start - 1 + width]}

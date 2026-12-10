@@ -1,11 +1,6 @@
 """
-Prepare the genome of a species for BLAST, in the background.
-
-After an import is validated, the genome (uploaded by the contributor, or
-downloaded from NCBI) is turned into a BLAST database and the genes of interest
-are searched in it. This takes minutes, so the page does not wait: the
-"prepare_species" command runs in a separate process and writes its progress in
-data/imports/preparation/<Species>.json, read by the species page.
+Background preparation of a species genome (BLAST database, genes of interest).
+The prepare_species command writes its progress to data/imports/preparation/.
 """
 
 import json
@@ -69,12 +64,7 @@ def process_is_alive(pid):
 
 
 def read_status(species_name):
-    """
-    Status of the preparation, or None if it was never started.
-
-    status: "running", "done", "failed" or "unavailable" (no genome to prepare).
-    A "running" preparation whose process has stopped is reported as failed.
-    """
+    """Preparation status ("running", "done", "failed" or "unavailable"), or None if never started."""
     status = read_raw_status(species_name)
     if not status or status.get("status") != "running":
         return status
@@ -93,10 +83,7 @@ def is_running(species_name):
 
 
 def genome_source(species_name, accession=None, genome_file=None):
-    """
-    What can be prepared: an uploaded genome and/or an NCBI accession, or None.
-    The uploaded genome is used for BLAST; the accession for the NCBI annotation.
-    """
+    """Uploaded genome and/or NCBI accession that can be prepared, or None."""
     source = {}
     if genome_file:
         source["genome"] = str(genome_file)
@@ -106,13 +93,7 @@ def genome_source(species_name, accession=None, genome_file=None):
 
 
 def start_preparation(species_name, accession=None, genome_file=None, genes_only=False):
-    """
-    Launch "prepare_species" in the background and return its status.
-
-    Nothing is launched if a preparation is already running for this species.
-    Without an uploaded genome or an NCBI accession (Ensembl-only or NGDC
-    assemblies), the status says that no genome can be prepared.
-    """
+    """Launch prepare_species in the background (unless already running) and return its status."""
     if is_running(species_name):
         return read_status(species_name)
 

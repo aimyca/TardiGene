@@ -1,11 +1,4 @@
-"""
-Import the genes of an assembly from its annotation (GFF3 or GTF).
-
-Used by the genome preparation (NCBI annotation files) and by validated
-imports of an annotation file. Every gene is linked to its assembly, so the
-gene list can find the genes of a species. Importing the same assembly again
-replaces its genes.
-"""
+"""Import the protein-coding genes of an assembly from a GFF3/GTF file or a CSV gene table."""
 
 import gzip
 import re
@@ -37,13 +30,7 @@ def parse_attributes(text):
 
 
 def read_genes(annotation_path):
-    """
-    Protein-coding genes of a GFF3/GTF file, as dictionaries.
-
-    A gene written on several lines is kept once. When the file gives a
-    biotype, only "protein_coding" genes are kept. The protein accession comes
-    from the CDS lines (protein_id), linked to their gene through their parents.
-    """
+    """Protein-coding genes of a GFF3/GTF file, with their protein accession (from the CDS lines)."""
     genes = {}      # gene ID -> gene
     parents = {}    # feature ID -> parent ID (mRNA -> gene)
     proteins = {}   # gene ID -> protein accession
@@ -129,12 +116,7 @@ def short_gene_id(gff_id):
 
 @transaction.atomic
 def import_genes(assembly, annotation_path, proteins_path=None):
-    """
-    Replace the genes of an assembly by those of its annotation file.
-
-    Returns the number of genes imported. The gene identifier is
-    '<assembly>|<gene>', unique in the whole database.
-    """
+    """Replace the genes of an assembly by those of an annotation file; returns the gene count."""
     genes = read_genes(annotation_path)
     if not genes:
         raise ValueError("Aucun gène codant trouvé dans le fichier d'annotations.")
@@ -183,11 +165,7 @@ def _csv_position(value, line_number, column):
 
 
 def read_genes_csv(csv_path):
-    """
-    Genes of a gene table (CSV), as dictionaries like read_genes() returns.
-
-    Raises ValueError, with a French message, when the table cannot be used.
-    """
+    """Genes of a CSV gene table; raises ValueError (French message) if it cannot be read."""
     import csv
 
     with open_text(csv_path) as handle:
@@ -234,12 +212,7 @@ def read_genes_csv(csv_path):
 
 @transaction.atomic
 def import_genes_csv(assembly, csv_path):
-    """
-    Add the genes of a gene table to an assembly; returns the number of genes.
-
-    Unlike import_genes(), the other genes of the assembly are kept: a gene
-    with the same identifier is replaced, the others are added.
-    """
+    """Add the genes of a CSV table to an assembly, replacing the genes with the same identifier."""
     genes = read_genes_csv(csv_path)
     gene_ids = [f"{assembly.id}|{gene['id']}"[:4095] for gene in genes]
 

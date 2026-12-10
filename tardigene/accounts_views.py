@@ -35,7 +35,7 @@ def signup(request):
     return render(request, "tardigene/accounts/signup.html", {"form": form})
 
 
-# Vérifi (called by accounts.js while the user is typing)
+# Password check with Django's validators (called by accounts.js while the user is typing)
 @require_POST
 def check_password(request):
     password = request.POST.get("password", "")
