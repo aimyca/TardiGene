@@ -131,4 +131,4 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Development: e-mails are printed in the terminal.
 # For production (real SMTP server), see the "E-mail configuration" section of README.md.
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DEFAULT_FROM_EMAIL = "TardiGen <no-reply@tardigen.fr>"
+DEFAULT_FROM_EMAIL = "TardiGen <tardigen.contact@gmail.com>"

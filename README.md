@@ -9,7 +9,7 @@ Biologists can:
 - **compare** the assemblies of several species (genome size, N50, GC, protein-coding genes, gene density, BUSCO) with charts and a CSV export, and add a species from NCBI, Ensembl Metazoa or NGDC-CNCB directly from the Comparison page;
 - **analyse sequences**: BLASTn against the tardigrade genomes, multiple alignment with MAFFT;
 - explore **gene families** (orthogroups) computed with OrthoFinder;
-- propose new data through the **import** form (files are checked, but not stored yet);
+- propose new data through the **import** form (files are checked, stored, then reviewed by a moderator); the taxonomy (GBIF), the description (Wikipedia, otherwise GBIF) and the publication linked to the NCBI assembly (PubMed) of a new species are filled in automatically;
 - create an **account**, validated by a moderator.
  
 Built with Django 4.2 and SQLite. The interface is in French.
@@ -27,6 +27,7 @@ Built with Django 4.2 and SQLite. The interface is in French.
 7. [Troubleshooting](#7-troubleshooting)
 8. [Project structure](#8-project-structure)
 9. [Authors](#9-authors)
+10. [Data sources and licences](#10-data-sources-and-licences)
  
 ---
  
@@ -37,6 +38,7 @@ Built with Django 4.2 and SQLite. The interface is in French.
 - **BLAST+**: BLASTn searches, BLAST databases, detection of the genes of interest (`tblastn`)
 - **MAFFT**: multiple sequence alignment
 - **OrthoFinder** (optional): gene families, see [section 4](#4-orthofinder-optional)
+- **BUSCO** (optional): completeness score of the assemblies, see [section 3](#busco-score-optional)
 - An **Internet connection** to download genomes from NCBI
  
 ---
@@ -127,7 +129,7 @@ Every addition goes through the **Importer** page (you must be logged in):
 
 1. choose an existing species, or describe a new one;
 2. its public assemblies are then searched automatically in NCBI and Ensembl Metazoa; choose one, or type its number (NCBI `GCA_…`/`GCF_…`, or NGDC `GWH…`: NGDC can only be searched by number). Its statistics (size, N50, GC, genes, BUSCO) are read from that database, and the file becomes optional;
-3. optionally add your own file (genome, proteins, annotations or gene table). The values the public database does not give are computed from it: size, number of sequences, N50 and %GC from a genome, protein-coding genes from a GFF3/GTF file, number of proteins from a protein FASTA. Without a public assembly, they go to an assembly named `import_<species>`.
+3. optionally add your own file (genome, proteins, annotations or gene table). The values the public database does not give are computed from it: size, number of sequences, N50 and %GC from a genome, protein-coding genes from a GFF3/GTF file, number of proteins from a protein FASTA. Without a public assembly, they go to an assembly named `import_<species>`. A gene table (CSV, only the `gene_id` column is required) adds its genes to the gene list without removing the others.
 
 **Moderators'** imports are added at once. **Other contributors'** imports wait as *pending*: moderators review them on `/compte/moderation/contributions/` (link on the Moderation page) and validate or refuse them. The **Historique** page lists the imports and their status (moderators see every import, contributors their own).
 
@@ -140,13 +142,25 @@ python manage.py prepare_species --species "Hypsibius sp." --genome path/to/geno
 python manage.py prepare_species --species "Ramazzottius varieornatus" --accession GCA_001949185.1 --genes-only
 ```
 
-Until the Contribution table exists, every import is saved as a JSON file in `data/imports/contributions/`, its file in `data/imports/files/`, and the preparation progress in `data/imports/preparation/` (not tracked by git).
+Every import is saved as a JSON file in `data/imports/contributions/`, its file in `data/imports/files/`, and the preparation progress in `data/imports/preparation/` (not tracked by git).
 
-The same statistics from the terminal (nothing is saved):
+### BUSCO score (optional)
+
+The BUSCO completeness score takes from minutes to hours per genome, so it is never computed during an import: run it in the background (for example every night with cron). BUSCO is installed in its own conda environment:
 
 ```bash
-python manage.py add_species NCBI GCA_002082055.1      # adds the species, statistics read on NCBI
-python manage.py compute_statistics --genome genome.fna --annotation genes.gff3 --proteins proteins.faa
+conda create -n busco -c conda-forge -c bioconda --strict-channel-priority busco
+python manage.py compute_busco --dry-run   # assemblies without a score, and the genome used
+python manage.py compute_busco --cpu 8     # computes the missing scores (lineage metazoa_odb10)
+```
+
+Only genomes already downloaded in `data/` are used. The score is stored as a whole number (92.6 % is shown as 93).
+
+Statistics from the terminal:
+
+```bash
+python manage.py add_species NCBI GCA_002082055.1      # adds the species, statistics read on NCBI (saved)
+python manage.py compute_statistics --genome genome.fna --annotation genes.gff3 --proteins proteins.faa   # nothing is saved
 ```
 
 `python manage.py update_species_data` still prepares every species of the database at once.
@@ -225,11 +239,12 @@ Define `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` as environment variables on t
 | `python manage.py detect_genes_of_interest` | Search the genes of interest only |
 | `python manage.py compute_statistics --genome <file>` | Statistics from NCBI and/or from files (nothing saved) |
 | `python manage.py prepare_species --species "<species>" --accession <GCA_…>` | Genome, BLAST database and genes of interest of one species |
+| `python manage.py compute_busco` | BUSCO score of the assemblies that have none (`--dry-run` to list them) |
+| `python manage.py fetch_genes_of_interest` | Download the UniProt reference proteins of the genes of interest |
 | `python manage.py createsuperuser` | Create an administrator |
 | `python manage.py create_moderator <email> --first-name <First> --last-name <Last>` | Create or promote a moderator |
 | `python manage.py remove_moderator <email>` | Remove the moderator role (`--delete` deletes the account) |
 | `python manage.py changepassword <email>` | Reset a password |
-| `python manage.py test` | Run the tests |
 | `python manage.py add_species <NCBI\|NGDC\|ENSEMBL> <identifier>` | Add or update an assembly for the comparison (statistics only) |
 | `python manage.py test tardigene` | Run the tests of the application |
  
@@ -264,14 +279,19 @@ TardiGene/
 ├── tardigene/                The application
 │   ├── views.py, urls.py, models.py
 │   ├── accounts_views.py     Signup, login, moderation
+│   ├── import_forms.py       Checks of the import form
+│   ├── contributions.py      Imports, moderation of contributions
+│   ├── gene_import.py        Genes from GFF3/GTF files and CSV gene tables
+│   ├── species_preparation.py  Background preparation of a genome (BLAST, genes)
+│   ├── templatetags/         Template filters (numbers, references, taxonomy)
 │   ├── bioinformatics/       BLAST, MAFFT, statistics, OrthoFinder
 │   ├── genes_of_interest/    Catalogue, reference proteins, detection
-│   ├── web/                  Downloads from NCBI, Ensembl, NGDC-CNCB
+│   ├── web/                  NCBI, Ensembl, NGDC-CNCB, GBIF, Wikipedia, PubMed
 │   ├── management/commands/  Command-line tools (section 6)
 │   └── static/tardigene/     CSS, JavaScript, example files
 ├── templates/                HTML pages
 ├── Test_data/                Test data (BLAST, OrthoFinder)
-└── data/                     Genomes and BLAST databases (not tracked by git)
+└── data/                     Genomes, BLAST databases, imports, BUSCO (not tracked by git)
 ```
  
 ---
@@ -287,3 +307,21 @@ Group project, Master 2 Bioinformatics, Université de Bordeaux, 2026.
 - Mona Ouazzani 
 - Rosa Mahmoud
 - Roukhaya Gueye
+
+---
+
+## 10. Data sources and licences
+
+| Source | Used for | Licence / terms |
+|---|---|---|
+| NCBI (GenBank, RefSeq, Datasets, E-utilities, PubMed) | Assemblies, statistics, genomes, annotations, linked publications | Public data, [NCBI policies](https://www.ncbi.nlm.nih.gov/home/about/policies/) |
+| Ensembl Metazoa | Assemblies and statistics | [Ensembl terms of use](https://www.ensembl.org/info/about/legal/) |
+| NGDC-CNCB (Genome Warehouse) | Assemblies and statistics | NGDC terms of use |
+| GBIF | Taxonomy, and the description of species without a Wikipedia page | CC BY 4.0 (GBIF Backbone Taxonomy), cite GBIF.org |
+| Wikipedia | Species descriptions (page summary) | CC BY-SA 4.0: the source link is shown with every description |
+| UniProt | Reference proteins of the genes of interest | CC BY 4.0 |
+| Plotly.js | Charts of the Comparison page | MIT (local copy in `tardigene/static/tardigene/js/vendor/`) |
+
+Tools to cite: BLAST+ (Camacho et al., 2009), MAFFT (Katoh & Standley, 2013), OrthoFinder (Emms & Kelly, 2019), BUSCO (Manni et al., 2021).
+
+Contact: tardigen.contact@gmail.com
