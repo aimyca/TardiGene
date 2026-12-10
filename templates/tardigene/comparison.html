@@ -41,7 +41,7 @@
             </label>
         {% empty %}
             <p>Aucune espèce enregistrée dans la base de données.
-               <a href="{% url 'species_import:search_species' %}">Ajouter une espèce</a></p>
+               <a href="{% url 'import_data' %}">Importer une espèce</a></p>
         {% endfor %}
     </div>
 
@@ -55,14 +55,6 @@
                 id="export-comparison">
             Exporter en CSV
         </button>
-
-        <a class="btn secondary" href="{% url 'species_import:search_species' %}">
-            Ajouter une espèce
-        </a>
-
-        <a class="btn secondary" href="{% url 'species_import:species_status' %}">
-            Espèces comparées
-        </a>
     </div>
 
     <div id="export-message" class="message" role="status" aria-live="polite" hidden></div>

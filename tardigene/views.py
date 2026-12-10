@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 from django.shortcuts import redirect, render, get_object_or_404
 from django.urls import reverse
 from django.http import Http404, JsonResponse
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 from django.db.models import Q, Count
 from django.db.utils import OperationalError
 
@@ -21,7 +21,16 @@ from .genes_of_interest.results import (
 )
 from django.core.paginator import Paginator
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+
+from . import contributions, species_preparation
+from .accounts_views import is_moderator
+from .bioinformatics.comparison_pipeline import importer
+from .contributions import ImportRefused, save_contribution, save_uploaded_file
+from .import_forms import NGDC_ACCESSION, ImportForm
+from .web.gbif import gbif_taxonomy
+from .web.wikipedia import split_source, wikipedia_summary, species_summary, source_label
 
 
 
@@ -85,14 +94,23 @@ def species_detail(request):
         item.genome_size_mb = to_mb(item.genome_size)
 
     results = load_detection_results()
+    description, description_source = split_source(species.description)
+
     return render(request, "tardigene/species_detail.html", {
         "species": species,
+        "description": description,
+        "description_source": description_source,
         "assemblies": assemblies,
         "assembly": assemblies[0] if assemblies else None,
         "species_name": species_name,
         "goi_detection_available": results is not None,
         "goi_rows": species_report(results, species_name),
         "goi_thresholds": results["thresholds"] if results else None,
+        "studied_genes": contributions.studied_genes_of(species.scientific_name),
+        "preparation": species_preparation.describe(species.scientific_name),
+        "annotated_genes": Gene.objects.filter(assembly__species=species).count(),
+        "has_ncbi_assembly": contributions.ncbi_assembly_of(species.scientific_name) is not None,
+        "user_is_moderator": is_moderator(request.user),
     })
 
 
@@ -109,7 +127,8 @@ def gene_list(request):
         genes = genes.filter(
             Q(gene_name__icontains=q) |
             Q(gene_id__icontains=q) |
-            Q(protein_accession__icontains=q)
+            Q(protein_accession__icontains=q) |
+            Q(assembly__species__scientific_name__icontains=q)
         )
 
     # 50 gènes par page
@@ -303,19 +322,205 @@ def sequence_analysis(request):
 
     return render(request, "tardigene/sequence_analysis.html", context)
 
-@login_required(login_url="login")
-
 # Importation des données
+# A moderator's import is added to TardiGen at once; other contributors'
+# imports wait for a moderator (see contributions.py)
+@login_required(login_url="login")
 def import_data(request):
-    species = Record.objects.all().order_by("scientific_name")
+    user_is_moderator = is_moderator(request.user)
+    form = ImportForm()
+
+    if request.method == "POST":
+        form = ImportForm(request.POST, request.FILES)
+        if form.is_valid():
+            if save_import(request, form.cleaned_data, user_is_moderator):
+                return redirect("import_data")
+        else:
+            messages.error(request, " ".join(
+                error for errors in form.errors.values() for error in errors))
 
     return render(request, "tardigene/import_data.html", {
-        "species_list": species,
+        "species_list": Record.objects.all().order_by("scientific_name"),
+        "user_is_moderator": user_is_moderator,
+        "form_data": request.POST if request.method == "POST" else {},
     })
 
+
+def save_import(request, data, user_is_moderator):
+    """Save one import; returns False (with an error message) if it is refused."""
+    upload = data.get("biological_file")
+    file_path = save_uploaded_file(upload, data["species_name"]) if upload else None
+
+    try:
+        if user_is_moderator:
+            assembly, stats = contributions.add_to_catalogue(data, file_path)
+            save_contribution(data, file_path, request.user, "valid", stats)
+            preparation = contributions.prepare_genome(
+                data["species_name"], data["data_type"], file_path, assembly)
+            added = f" (assemblage {assembly.id})" if assembly else ""
+            messages.success(request, f"Ajouté à TardiGen : {data['species_name']}{added}."
+                                      + preparation_message(preparation))
+        else:
+            stats = contributions.file_statistics(file_path, data["data_type"]) if file_path else None
+            save_contribution(data, file_path, request.user, "pending", stats)
+            messages.success(request, "Merci ! Votre contribution a été enregistrée : "
+                                      "elle sera ajoutée après la vérification d'un modérateur.")
+        return True
+
+    except ImportRefused as error:
+        if file_path:
+            file_path.unlink(missing_ok=True)
+        messages.error(request, str(error))
+        return False
+
+
+def preparation_message(preparation):
+    """End of the success message, about the genome prepared for BLAST."""
+    if preparation and preparation.get("status") == "running":
+        return " Le génome est en cours de préparation pour le BLAST (quelques minutes)."
+    if preparation and preparation.get("status") == "unavailable":
+        return " Aucun génome téléchargeable : le BLAST ne sera pas disponible pour cette espèce."
+    return ""
+
+
+# Pending imports, for moderators
+@login_required(login_url="login")
+def moderation_contributions(request):
+    if not is_moderator(request.user):
+        messages.error(request, "Cette page est réservée aux modérateurs.")
+        return redirect("home")
+
+    if request.method == "POST":
+        contribution_id = request.POST.get("contribution", "")
+        try:
+            if request.POST.get("action") == "validate":
+                assembly = contributions.validate_contribution(contribution_id, request.user)
+                contribution = contributions.load_contribution(contribution_id)
+                added = f" (assemblage {assembly.id})" if assembly else ""
+                preparation = species_preparation.read_status(contribution["species"])
+                messages.success(request, f"Contribution validée : {contribution['species']}{added}."
+                                          + preparation_message(preparation))
+            elif request.POST.get("action") == "refuse":
+                contributions.refuse_contribution(contribution_id, request.user,
+                                                  request.POST.get("comment", ""))
+                messages.success(request, "Contribution refusée.")
+        except ImportRefused as error:
+            messages.error(request, str(error))
+        return redirect("moderation_contributions")
+
+    every_contribution = contributions.list_contributions()
+    return render(request, "tardigene/accounts/contributions.html", {
+        "pending": [c for c in every_contribution if c["status"] == "pending"],
+        "decided": [c for c in every_contribution if c["status"] != "pending"][:20],
+    })
+
+
+# Prepare (again) the genome of a species for BLAST, for moderators
+@login_required(login_url="login")
+@require_POST
+def prepare_species_genome(request):
+    species_name = request.POST.get("species", "").strip()
+    target = reverse("species_detail") + "?" + urlencode({"species": species_name})
+
+    if not is_moderator(request.user):
+        messages.error(request, "Seuls les modérateurs peuvent préparer un génome.")
+        return redirect(target)
+    if not Record.objects.filter(scientific_name=species_name).exists():
+        raise Http404("Espèce inconnue")
+
+    previous = species_preparation.read_status(species_name) or {}
+    genes_only = request.POST.get("genes_only") == "1"
+    preparation = species_preparation.start_preparation(
+        species_name,
+        accession=contributions.ncbi_assembly_of(species_name),
+        genome_file=previous.get("genome"),
+        genes_only=genes_only,
+    )
+    if preparation and preparation.get("status") == "running":
+        messages.success(request, "Import de la liste des gènes lancé." if genes_only
+                         else "Préparation du génome lancée : elle prend quelques minutes.")
+    else:
+        messages.error(request, (preparation or {}).get("message", "Aucun génome à préparer."))
+    return redirect(target)
+
+
+# Progress of the genome preparation, read by species_preparation.js
+@require_GET
+def preparation_status(request):
+    species_name = request.GET.get("species", "").strip()
+    if not Record.objects.filter(scientific_name=species_name).exists():
+        return JsonResponse({"error": "Espèce inconnue."}, status=404)
+    return JsonResponse(species_preparation.describe(species_name))
+
+
+# Search the assemblies of a species in NCBI and Ensembl Metazoa,
+# or an NGDC-CNCB assembly from its accession (GWH...)
+@login_required(login_url="login")
+@require_GET
+def search_public_assemblies(request):
+    query = request.GET.get("q", "").strip()
+    if not query:
+        return JsonResponse({"error": "Indiquez un nom d'espèce."}, status=400)
+
+    if NGDC_ACCESSION.match(query.upper()):
+        found = importer.search(None, query.upper())
+    else:
+        found = importer.search(query)
+
+    source_codes = importer.SOURCE_CODES
+
+    results = []
+    for assembly in found["assemblies"]:
+        source = source_codes.get(assembly.get("source"), "NCBI")
+        accession = assembly.get("accession") or ""
+        identifier = accession
+        if source == "ENSEMBL":
+            identifier = (assembly.get("extra") or {}).get("ensembl_species") or accession
+        results.append({
+            "source": source,
+            "source_label": assembly.get("source"),
+            "identifier": identifier,
+            "accession": accession,
+            "species": assembly.get("species") or "",
+            "assembly_name": assembly.get("assembly_name") or "",
+            "assembly_level": assembly.get("assembly_level") or "",
+            "already_added": contributions.same_assembly_id(accession) is not None,
+        })
+
+    return JsonResponse({"results": results, "errors": found["errors"]})
+
 # Historique des contributions
+@login_required(login_url="login")
 def history(request):
-    return render(request, "tardigene/history.html")
+    # Moderators see every contribution, the others only their own
+    username = None if is_moderator(request.user) else request.user.get_username()
+    every_contribution = contributions.list_contributions(username)
+
+    query = request.GET.get("q", "").strip().lower()
+    status = request.GET.get("status", "")
+    data_type = request.GET.get("data_type", "")
+    date_from = request.GET.get("date_from", "")
+    date_to = request.GET.get("date_to", "")
+
+    def matches(contribution):
+        searched = " ".join(str(contribution.get(key) or "") for key in
+                            ("species", "filename", "contributor_name", "origin", "institution"))
+        day = contribution["date"].date().isoformat()
+        return ((not query or query in searched.lower())
+                and (not status or contribution["status"] == status)
+                and (not data_type or contribution.get("data_type") == data_type)
+                and (not date_from or day >= date_from)
+                and (not date_to or day <= date_to))
+
+    shown = [contribution for contribution in every_contribution if matches(contribution)]
+    return render(request, "tardigene/history.html", {
+        "contributions": shown,
+        "stats": {
+            "total": len(every_contribution),
+            "pending": sum(1 for c in every_contribution if c["status"] == "pending"),
+            "valid": sum(1 for c in every_contribution if c["status"] == "valid"),
+        },
+    })
 
 
 # Page d'aide
@@ -339,6 +544,40 @@ def check_species_exists(request):
     return JsonResponse({
         "exists": exists
     })
+
+# Taxonomy of a new species, filled in the import form (GBIF)
+@login_required(login_url="login")
+@require_GET
+def species_taxonomy(request):
+    name = request.GET.get("name", "").strip()
+    if not name:
+        return JsonResponse({"error": "Nom scientifique manquant."}, status=400)
+
+    try:
+        taxonomy = gbif_taxonomy(name)
+    except Exception:
+        return JsonResponse({"error": "GBIF ne répond pas pour le moment."}, status=502)
+
+    if taxonomy is None:
+        return JsonResponse({"found": False})
+    return JsonResponse({"found": True, **taxonomy})
+
+# Description of a new species, filled in the import form (Wikipedia)
+@login_required(login_url="login")
+@require_GET
+def species_description(request):
+    name = request.GET.get("name", "").strip()
+    if not name:
+        return JsonResponse({"error": "Nom scientifique manquant."}, status=400)
+
+    try:
+        summary = species_summary(name)
+    except Exception:
+        return JsonResponse({"error": "Wikipédia et GBIF ne répondent pas pour le moment."}, status=502)
+
+    if summary is None:
+        return JsonResponse({"found": False})
+    return JsonResponse({"found": True, **summary})
 
 # VÉRIFICATION DES ACCESSIONS NCBI
 @require_GET
@@ -411,3 +650,17 @@ def check_ncbi_accession(request):
         "scientific_name": organism.get("organismName", ""),
         "assembly_name": assembly_info.get("assemblyName", "")
     })
+
+
+# Publications (PubMed) linked to a public assembly, to fill the import form
+@login_required(login_url="login")
+@require_GET
+def assembly_publications(request):
+    import requests
+    from .web.publications import assembly_pmids
+
+    try:
+        pmids = assembly_pmids(request.GET.get("accession", ""))
+    except (requests.RequestException, ValueError):
+        return JsonResponse({"error": "NCBI ne répond pas pour le moment."}, status=502)
+    return JsonResponse({"pmids": pmids})

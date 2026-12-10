@@ -72,6 +72,14 @@ def ncbi_url(gene, protein):
     return None
 
 
+def species_of(gene):
+    """{"name", "url"}: species of the gene's assembly, otherwise read in the FASTA header."""
+    if gene.assembly_id:
+        name = gene.assembly.species.scientific_name
+        return {"name": name, "url": reverse("species_detail") + "?species=" + quote(name)}
+    return species_from_header(gene)
+
+
 def build_gene_sheet(gene):
     """Context of the gene page: identification rows, missing fields, species, origin."""
     identification = []
@@ -87,7 +95,7 @@ def build_gene_sheet(gene):
     else:
         missing.append("nom du gène")
 
-    if gene.gene_id != gene.accession:
+    if gene.gene_id != gene.accession and not gene.assembly_id:
         row("En-tête FASTA d'origine", gene.gene_id)
 
     if gene.sequence_length:
@@ -123,7 +131,9 @@ def build_gene_sheet(gene):
 
     # Biological origin (Genome and Transcriptome have no name: their number is shown)
     origin = []
-    if gene.genome_id:
+    if gene.assembly_id:
+        origin.append({"label": "Assemblage", "value": gene.assembly_id})
+    elif gene.genome_id:
         assembled = {True: " (assemblé)", False: " (non assemblé)"}.get(gene.genome.is_assembled, "")
         origin.append({"label": "Génome associé", "value": f"Génome n° {gene.genome_id}{assembled}"})
     else:
@@ -132,7 +142,7 @@ def build_gene_sheet(gene):
     if gene.transcriptome_id_id:
         origin.append({"label": "Transcriptome associé",
                        "value": f"Transcriptome n° {gene.transcriptome_id_id}"})
-    else:
+    elif not gene.assembly_id:
         missing.append("transcriptome associé")
 
     sequence = clean_sequence(gene)
@@ -140,7 +150,7 @@ def build_gene_sheet(gene):
     return {
         "identification": identification,
         "missing": missing,
-        "species": species_from_header(gene),
+        "species": species_of(gene),
         "origin": origin,
         "protein_url": NCBI_PROTEIN_URL.format(protein) if protein else None,
         "ncbi_url": ncbi_url(gene, protein),

@@ -99,10 +99,11 @@ def ncbi_genome_file(accession):
             "size": int(length) if length and length.isdigit() else None}
 
 
-def download_ncbi_genome(species_name, genome_file):
+def download_ncbi_genome(species_name, genome_file, progress=None):
     """
     Download the genome with tardigene/web (_download_files, with resume and
     gzip check) into data/<Species>/<Accession>/. Returns the local path.
+    progress(downloaded, total) is called while the file arrives.
     """
     assembly = _normalize_assembly(
         source="NCBI",
@@ -113,7 +114,7 @@ def download_ncbi_genome(species_name, genome_file):
         files={"fna": [genome_file["url"]], "gff": [], "faa": []},
     )
 
-    result = _download_files(assembly, ["fna"], base_folder=str(data_dir()))
+    result = _download_files(assembly, ["fna"], base_folder=str(data_dir()), progress=progress)
     paths = result["files"].get("fna", [])
     if not paths:
         errors = "; ".join(f"{key} : {value}" for key, value in result["errors"].items())
@@ -121,6 +122,38 @@ def download_ncbi_genome(species_name, genome_file):
 
     save_metadata(assembly, result)
     return Path(paths[0])
+
+
+def download_ncbi_annotation(species_name, genome_file):
+    """
+    Download the NCBI annotation (GFF) and proteins (FASTA) of an assembly, next
+    to its genome. Returns (gff_path, proteins_path); (None, None) when NCBI has
+    no annotation for this assembly (many tardigrade assemblies are not annotated).
+    """
+    base_url = genome_file["url"][:-len("_genomic.fna.gz")]
+    urls = {"gff": base_url + "_genomic.gff.gz", "faa": base_url + "_protein.faa.gz"}
+
+    available = {}
+    for kind, url in urls.items():
+        response = requests.head(url, headers=HEADERS, timeout=TIMEOUT, allow_redirects=True)
+        if response.status_code == 200:
+            available[kind] = [url]
+    if "gff" not in available:
+        return None, None
+
+    assembly = _normalize_assembly(
+        source="NCBI",
+        species=species_name,
+        accession=genome_file["accession"],
+        assembly_name=genome_file["assembly_name"],
+        files={"fna": [], "gff": available.get("gff", []), "faa": available.get("faa", [])},
+    )
+    result = _download_files(assembly, list(available), base_folder=str(data_dir()))
+    gff = result["files"].get("gff", [])
+    proteins = result["files"].get("faa", [])
+    if not gff:
+        raise RuntimeError("téléchargement des annotations impossible")
+    return Path(gff[0]), Path(proteins[0]) if proteins else None
 
 
 def remove_downloaded_genome(species_name, accession):

@@ -340,3 +340,98 @@
     }
 }
 
+
+
+/* CONTRIBUTIONS À VALIDER */
+
+.contribution {
+    padding: 16px 0;
+    border-top: 1px solid #ece7f3;
+}
+
+.contribution:first-of-type {
+    border-top: none;
+}
+
+.contribution h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+}
+
+.new-species {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #efe8fb;
+    color: #5b34b5;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+}
+
+.contribution-details {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 6px 14px;
+    margin: 14px 0;
+    font-size: 13px;
+}
+
+.contribution-details dt {
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.contribution-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.contribution-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.refuse-box {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+}
+
+.refuse-box summary {
+    padding: 10px 16px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.refuse-box summary::-webkit-details-marker {
+    display: none;
+}
+
+.refuse-box form {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    max-width: 420px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.refuse-box textarea {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 6px;
+}
+
+@media (max-width: 700px) {
+    .contribution-details {
+        grid-template-columns: 1fr;
+    }
+
+    .contribution-details dd {
+        margin-bottom: 6px;
+    }
+}

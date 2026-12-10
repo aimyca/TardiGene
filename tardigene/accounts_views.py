@@ -14,6 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .accounts_forms import PASSWORD_MESSAGES, SignupForm
+from .contributions import list_contributions
 
 
 def is_moderator(user):
@@ -157,4 +158,6 @@ def moderation(request):
         "pending": User.objects.filter(is_active=False).order_by("date_joined"),
         "active": User.objects.filter(is_active=True).prefetch_related("groups").order_by("-date_joined"),
         "moderator_group": MODERATOR_GROUP,
+        "pending_contributions": sum(
+            1 for contribution in list_contributions() if contribution["status"] == "pending"),
     })

@@ -121,19 +121,36 @@ python manage.py update_species_data
  
 The genes of interest and their UniProt reference proteins are listed in `tardigene/genes_of_interest/catalog.py`. After changing this list, run `python manage.py fetch_genes_of_interest` and commit the 2 files it updates.
 
-### From the website (comparison only)
+### From the website: the Import page
 
-On the **Comparison** page, click **Ajouter une espèce** (you must be logged in), search a species name (NCBI and Ensembl Metazoa) or an NGDC-CNCB accession, then click **Ajouter**. The assembly statistics (size, N50, GC, genes, BUSCO) are read directly from the chosen database: nothing is downloaded, so it takes a few seconds. **Espèces comparées** lists the added assemblies; **Actualiser** reads their statistics again.
+Every addition goes through the **Importer** page (you must be logged in):
 
-The same thing from the terminal:
+1. choose an existing species, or describe a new one;
+2. its public assemblies are then searched automatically in NCBI and Ensembl Metazoa; choose one, or type its number (NCBI `GCA_…`/`GCF_…`, or NGDC `GWH…`: NGDC can only be searched by number). Its statistics (size, N50, GC, genes, BUSCO) are read from that database, and the file becomes optional;
+3. optionally add your own file (genome, proteins, annotations or gene table). The values the public database does not give are computed from it: size, number of sequences, N50 and %GC from a genome, protein-coding genes from a GFF3/GTF file, number of proteins from a protein FASTA. Without a public assembly, they go to an assembly named `import_<species>`.
+
+**Moderators'** imports are added at once. **Other contributors'** imports wait as *pending*: moderators review them on `/compte/moderation/contributions/` (link on the Moderation page) and validate or refuse them. The **Historique** page lists the imports and their status (moderators see every import, contributors their own).
+
+Once an import is added, the genome of the species is **prepared for BLAST in the background**: the uploaded genome, or the NCBI genome (downloaded), becomes a BLAST database, the genes of interest are searched in it and, when NCBI has an annotation for the assembly, its genes are imported into the gene list (an uploaded GFF3/GTF file is imported the same way). The species page shows the progress (*Génome et BLAST*), and moderators can launch it again if it failed. Assemblies that are only on NGDC-CNCB cannot be downloaded automatically: only their statistics are shown. The same preparation from the terminal:
 
 ```bash
-python manage.py add_species NCBI GCA_002082055.1
-python manage.py add_species ENSEMBL hypsibius_exemplaris --species "Hypsibius exemplaris"
-python manage.py add_species NGDC GWHDUDB00000000
+python manage.py prepare_species --species "Ramazzottius varieornatus" --accession GCA_001949185.1
+python manage.py prepare_species --species "Hypsibius sp." --genome path/to/genome.fna
+# Only the gene list, for a species already ready for BLAST
+python manage.py prepare_species --species "Ramazzottius varieornatus" --accession GCA_001949185.1 --genes-only
 ```
 
-A species added this way can be compared at once. For BLASTn and the genes of interest, also run `python manage.py update_species_data`: it downloads the genome of every species in the database.
+Until the Contribution table exists, every import is saved as a JSON file in `data/imports/contributions/`, its file in `data/imports/files/`, and the preparation progress in `data/imports/preparation/` (not tracked by git).
+
+The same statistics from the terminal (nothing is saved):
+
+```bash
+python manage.py add_species NCBI GCA_002082055.1      # adds the species, statistics read on NCBI
+python manage.py compute_statistics --genome genome.fna --annotation genes.gff3 --proteins proteins.faa
+```
+
+`python manage.py update_species_data` still prepares every species of the database at once.
+
 ---
  
 ## 4. OrthoFinder (optional)
@@ -206,6 +223,8 @@ Define `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` as environment variables on t
 | `python manage.py update_species_data` | Update every species (genome, BLAST database, genes of interest) |
 | `python manage.py build_blast_db` | Rebuild the BLAST databases only |
 | `python manage.py detect_genes_of_interest` | Search the genes of interest only |
+| `python manage.py compute_statistics --genome <file>` | Statistics from NCBI and/or from files (nothing saved) |
+| `python manage.py prepare_species --species "<species>" --accession <GCA_…>` | Genome, BLAST database and genes of interest of one species |
 | `python manage.py createsuperuser` | Create an administrator |
 | `python manage.py create_moderator <email> --first-name <First> --last-name <Last>` | Create or promote a moderator |
 | `python manage.py remove_moderator <email>` | Remove the moderator role (`--delete` deletes the account) |
