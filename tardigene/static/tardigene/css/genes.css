@@ -74,7 +74,6 @@
     min-width: 0;
 }
 
-/* Protein and DNA side by side; one column on small screens (responsive.css) */
 .gene-sequences {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

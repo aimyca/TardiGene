@@ -143,22 +143,18 @@ class Command(BaseCommand):
             if not proteins:
                 return message + " Protéines : non disponibles sur NCBI."
             message += " Protéines trouvées et importées."
-            # The DNA of the genes is a bonus too: the gene list stays if it fails
             return message + " " + self.import_coding_sequences(species, accession, genome_file)
         except Exception as error:
             self.stderr.write(f"Import de l'annotation impossible : {error}")
             return "L'annotation NCBI n'a pas pu être importée."
 
     def import_coding_sequences(self, species, accession, genome_file=None):
-        """Download the DNA of the genes (NCBI CDS file) and index it; returns a sentence."""
+        """Download and index the NCBI CDS file; returns a sentence for the status."""
         try:
-            genome_file = genome_file or genomes.ncbi_genome_file(accession)
-            cds = genomes.download_ncbi_cds(species, genome_file)
-            if cds is None:
+            result = coding_sequences.import_coding_sequences(species, accession, genome_file)
+            if result is None:
                 return "Séquences ADN des gènes : non disponibles sur NCBI."
-            _, proteins = genomes.download_ncbi_annotation(species, genome_file)
-            kept, rejected = coding_sequences.build_index(
-                cds, proteins, coding_sequences.index_path(species, accession))
+            kept, rejected = result
             message = f"Séquences ADN des gènes importées ({kept} vérifiées par traduction"
             return message + (f", {rejected} écartées)." if rejected else ").")
         except Exception as error:

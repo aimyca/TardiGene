@@ -157,11 +157,7 @@ def download_ncbi_annotation(species_name, genome_file):
 
 
 def download_ncbi_cds(species_name, genome_file):
-    """
-    Download the coding sequences (DNA) of an NCBI assembly, next to its genome:
-    <accession>_<assembly>_cds_from_genomic.fna.gz. Returns the local path, or
-    None when NCBI has no such file (assembly not annotated).
-    """
+    """Download the NCBI CDS file next to the genome; None if the assembly is not annotated."""
     url = genome_file["url"][:-len("_genomic.fna.gz")] + "_cds_from_genomic.fna.gz"
     path = download_folder(species_name, genome_file["accession"]) / url.rsplit("/", 1)[-1]
     if path.is_file() and path.stat().st_size > 0:

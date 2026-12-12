@@ -16,6 +16,7 @@ from .comparison import CRITERIA, to_mb
 from .bioinformatics import analysis
 from .gene_sheet import STRAND_LABELS, build_gene_sheet
 from .genes_of_interest.catalog import GENES_OF_INTEREST, STRESS_CATEGORIES, category_slug, search_genes
+from .genes_of_interest.genomes import blast_label
 from .genes_of_interest.results import (
     catalogue_with_detection, load_detection_results, species_report,
 )
@@ -106,6 +107,7 @@ def species_detail(request):
         "goi_thresholds": results["thresholds"] if results else None,
         "studied_genes": contributions.studied_genes_of(species.scientific_name),
         "preparation": species_preparation.describe(species.scientific_name),
+        "blast_database": blast_label(species.scientific_name),
         "annotated_genes": Gene.objects.filter(assembly__species=species).count(),
         "has_ncbi_assembly": contributions.ncbi_assembly_of(species.scientific_name) is not None,
         "user_is_moderator": is_moderator(request.user),
@@ -272,10 +274,12 @@ def sequence_analysis(request):
     databases = analysis.list_blast_databases()
     tool = request.POST.get("tool", "blast") if request.method == "POST" else "blast"
 
+    genome = request.GET.get("genome", "")
+
     context = {
         "databases": databases,
         "form": request.POST,
-        "selected_databases": request.POST.getlist("databases"),
+        "selected_databases": request.POST.getlist("databases") or ([genome] if genome in databases else []),
         "active_tab": "mafft" if tool == "mafft" else "blast",
     }
 

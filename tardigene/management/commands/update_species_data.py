@@ -4,6 +4,7 @@ Bring every TardiGen species up to date in one command:
     1. genome      downloaded from NCBI if it is not already in data/
     2. BLAST base  created with build_blast_db
     3. detection   of the genes of interest with detect_genes_of_interest
+    4. DNA         of the annotated genes (NCBI CDS file), shown on the gene pages
 
 A step that is already done is skipped (--force redoes everything). If one
 species fails, the others are still processed and a summary is printed at the
@@ -25,6 +26,7 @@ from io import StringIO
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
+from tardigene import coding_sequences
 from tardigene.genes_of_interest import genomes
 from tardigene.genes_of_interest.results import load_detection_results
 from tardigene.management.commands.detect_genes_of_interest import reference_fasta_sha256
@@ -286,6 +288,20 @@ class Command(BaseCommand):
             job["detection"] = "lancée" + self._detected_genes(species)
         self.stdout.write(f"   détection : {job['detection']}")
 
+        # 4. DNA of the annotated genes
+        accession = job["accession"]
+        if not genomes.is_ncbi_accession(accession):
+            job["cds"] = "sans objet"
+        elif coding_sequences.index_path(species, accession).is_file() and not force:
+            job["cds"] = "déjà présent"
+        else:
+            try:
+                result = coding_sequences.import_coding_sequences(species, accession)
+                job["cds"] = "non disponible sur NCBI" if result is None else f"{result[0]} séquences"
+            except Exception as error:
+                job["cds"] = f"échec ({error})"
+        self.stdout.write(f"   séquences ADN : {job['cds']}")
+
     @staticmethod
     def _detection_up_to_date(species):
         """Detection done after the BLAST database was built, with the current reference proteins."""
@@ -338,7 +354,7 @@ class Command(BaseCommand):
             else:
                 self.stdout.write(self.style.SUCCESS(
                     f"  ✓ {name} : génome {job['genome']} · base BLAST {job['blast']} · "
-                    f"détection {job['detection']}"))
+                    f"détection {job['detection']} · ADN {job.get('cds', '—')}"))
 
     def _dry_run_line(self, job):
         if job.get("error"):
@@ -358,4 +374,8 @@ class Command(BaseCommand):
             steps.append("lancer la détection")
         else:
             steps.append("détection à jour")
+        accession = job["accession"]
+        if genomes.is_ncbi_accession(accession) and (
+                self.options["force"] or not coding_sequences.index_path(species, accession).is_file()):
+            steps.append("télécharger l'ADN des gènes")
         return " · ".join(steps)

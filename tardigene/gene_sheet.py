@@ -140,7 +140,6 @@ def build_gene_sheet(gene):
         missing.append("transcriptome associé")
 
     sequence = clean_sequence(gene)
-    # DNA of the gene (NCBI CDS file), only when the stored sequence is the protein
     cds = coding_sequence(gene) if gene.sequence_type == "protein" else ""
 
     return {

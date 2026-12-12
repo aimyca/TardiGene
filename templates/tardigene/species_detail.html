@@ -145,7 +145,7 @@
             </p>
 
             {% if preparation.state == "ready" %}
-                <a href="{% url 'sequence_analysis' %}" class="link">Lancer un BLAST sur ce génome →</a>
+                <a href="{% url 'sequence_analysis' %}?genome={{ blast_database|urlencode }}" class="link">Lancer un BLAST sur ce génome →</a>
 
                 {% if annotated_genes %}
                     <p>

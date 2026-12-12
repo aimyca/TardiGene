@@ -112,7 +112,8 @@ A fresh installation has no species. The command below downloads the NCBI genome
 # Add a species from its NCBI accession
 python manage.py update_species_data --add NCBI GCA_001949185.1 --name "Ramazzottius varieornatus"
  
-# Update every species already in the database (after a git pull, for example)
+# Update every species already in the database (after a git pull, for example):
+# genome, BLAST database, genes of interest and DNA of the annotated genes
 python manage.py update_species_data
 ```
  
@@ -140,7 +141,7 @@ python manage.py prepare_species --species "Ramazzottius varieornatus" --accessi
 python manage.py prepare_species --species "Hypsibius sp." --genome path/to/genome.fna
 # Only the gene list, for a species already ready for BLAST
 python manage.py prepare_species --species "Ramazzottius varieornatus" --accession GCA_001949185.1 --genes-only
-# Only the DNA of the genes (NCBI CDS file), shown on the gene pages under the protein
+# Only the DNA of the genes (NCBI CDS file)
 python manage.py prepare_species --species "Ramazzottius varieornatus" --accession GCA_001949185.1 --cds-only
 ```
 
@@ -193,7 +194,13 @@ python tardigene/bioinformatics/ortho_result.py proteomes_orthofinder/OrthoFinde
  
    Replace `Results_xxx` with the folder created by OrthoFinder.
  
-Test data are provided in `Test_data/OrthoFinder/Results_Nov23`. They are bacteria (*Mycoplasma*), not tardigrades: the import adds them as species, so only use them on a copy of the database.
+The results of the 4 tardigrades (*H. exemplaris*, *H. henanensis*, *P. metropolitanus*, *R. varieornatus*) are in `Test_data/OrthoFinder/result_orthofinder_tardigrade`. They are not stored in git with the database: each member imports them once into their own database:
+ 
+```bash
+python tardigene/bioinformatics/ortho_result.py Test_data/OrthoFinder/result_orthofinder_tardigrade --reset
+```
+ 
+Run it again after deleting one of these species. Test data are also provided in `Test_data/OrthoFinder/Results_Nov23`. They are bacteria (*Mycoplasma*), not tardigrades: the import adds them as species, so only use them on a copy of the database.
  
 ---
  

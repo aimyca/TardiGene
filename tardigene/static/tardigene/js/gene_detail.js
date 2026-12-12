@@ -67,7 +67,6 @@ function copyText(text) {
 }
 
 
-// One block of buttons per sequence (protein and/or DNA)
 function setupSequenceActions(actions) {
 
     const data = readSequenceData(actions.dataset.sequenceSource);
