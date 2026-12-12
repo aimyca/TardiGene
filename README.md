@@ -6,10 +6,10 @@ Biologists can:
  
 - browse the **species** catalogue (taxonomy, assemblies, assembly statistics);
 - search **genes**, including the stress-tolerance genes of interest (Dsup, CAHS, SAHS) detected in each genome;
-- **compare** the assemblies of several species (genome size, N50, GC, protein-coding genes, gene density, BUSCO) with charts and a CSV export, and add a species from NCBI, Ensembl Metazoa or NGDC-CNCB directly from the Comparison page;
+- **compare** the assemblies of several species (genome size, N50, GC, protein-coding genes, gene density, BUSCO) with charts and a CSV export;
 - **analyse sequences**: BLASTn against the tardigrade genomes, multiple alignment with MAFFT;
 - explore **gene families** (orthogroups) computed with OrthoFinder;
-- propose new data through the **import** form (files are checked, stored, then reviewed by a moderator); the taxonomy (GBIF), the description (Wikipedia, otherwise GBIF) and the publication linked to the NCBI assembly (PubMed) of a new species are filled in automatically;
+- add a species (from NCBI, Ensembl Metazoa or NGDC-CNCB) or propose new data through the **import** form (files are checked, stored, then reviewed by a moderator); the taxonomy (GBIF), the description (Wikipedia, otherwise GBIF) and the publication linked to the NCBI assembly (PubMed) of a new species are filled in automatically;
 - create an **account**, validated by a moderator.
  
 Built with Django 4.2 and SQLite. The interface is in French.

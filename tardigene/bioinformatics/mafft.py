@@ -7,7 +7,7 @@ from Bio.SeqRecord import SeqRecord
 from Bio import SeqIO
 
 def run_mafft(input_path, output_path, num_threads=2, timeout=300):
-    input_path = Path(input_path, alphabet=MAFFT_ALPHABET)
+    input_path = Path(input_path)
     output_path = Path(output_path)
     records = validate_fasta(input_path, alphabet=MAFFT_ALPHABET)
     if len(records) < 2:

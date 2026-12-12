@@ -209,7 +209,9 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!assemblies.length) {
                 showMessage(
                     exportMessage,
-                    "Sélectionnez au moins une espèce à exporter.",
+                    getSelectedSpecies().length
+                        ? "Les espèces sélectionnées n'ont aucun assemblage à exporter."
+                        : "Sélectionnez au moins une espèce à exporter.",
                     true
                 );
                 return;
@@ -229,7 +231,11 @@ document.addEventListener("DOMContentLoaded", function () {
             ];
 
             function csvValue(value) {
-                const text = String(value ?? "");
+                // French Excel: decimal comma, since the separator is ";"
+                let text = String(value ?? "");
+                if (/^-?\d+\.\d+$/.test(text)) {
+                    text = text.replace(".", ",");
+                }
 
                 return '"' + text.replace(/"/g, '""') + '"';
             }

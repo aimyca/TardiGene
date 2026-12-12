@@ -215,10 +215,28 @@ def run_mafft_alignment(fasta_text):
             f"{MAX_MAFFT_SEQUENCES} séquences maximum par alignement."
         )
 
-    if any(len(record.seq) == 0 for record in records):
-        raise ValueError("Une des séquences est vide.")
+    if any(len(str(record.seq).replace("-", "")) == 0 for record in records):
+        raise ValueError("Une des séquences est vide (ou ne contient que des tirets).")
 
     check_mafft_characters(records)
+
+    # DNA and proteins cannot be aligned together
+    kinds = {
+        "ADN" if set(str(record.seq).upper().replace("-", "")) <= DNA_ALPHABET else "protéine"
+        for record in records
+    }
+    if len(kinds) > 1:
+        raise ValueError("Les séquences mélangent ADN et protéines : alignez-les séparément.")
+
+    # ">seq one" and ">seq two" both have the identifier "seq": make them unique
+    seen = {}
+    for record in records:
+        count = seen.get(record.id, 0) + 1
+        seen[record.id] = count
+        if count > 1:
+            rest = record.description.split(None, 1)[1] if " " in record.description else ""
+            record.id = f"{record.id}_{count}"
+            record.description = f"{record.id} {rest}".strip()
 
     if shutil.which("mafft") is None:
         raise RuntimeError("MAFFT est introuvable sur le PATH du serveur.")

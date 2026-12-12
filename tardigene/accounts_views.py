@@ -6,9 +6,10 @@ des nouveaux comptes par un modérateur.
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, password_validation
 from django.contrib.auth.models import Group, User
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -57,7 +58,11 @@ def check_password(request):
     return JsonResponse({"errors": errors})
 
 
-# Connexion
+# Connexion (5 failures from the same address: blocked for 15 minutes)
+MAX_LOGIN_FAILURES = 5
+LOGIN_BLOCK_SECONDS = 15 * 60
+
+
 def login_view(request):
     next_url = request.POST.get("next") or request.GET.get("next") or ""
     email = ""
@@ -67,19 +72,27 @@ def login_view(request):
         email = request.POST.get("email", "").strip().lower()
         password = request.POST.get("password", "")
         account = User.objects.filter(username__iexact=email).first()
+        attempts_key = "login-failures:" + request.META.get("REMOTE_ADDR", "")
 
-        if account and not account.is_active and account.check_password(password):
+        if not email or not password:
+            error = "Indiquez votre adresse e-mail et votre mot de passe."
+        elif cache.get(attempts_key, 0) >= MAX_LOGIN_FAILURES:
+            error = ("Trop de tentatives de connexion. "
+                     "Réessayez dans quelques minutes.")
+        elif account and not account.is_active and account.check_password(password):
             error = ("Votre compte est en attente de validation par un modérateur. "
                      "Vous pourrez vous connecter dès qu'il sera validé.")
         else:
             user = authenticate(request, username=account.username if account else email,
                                 password=password)
             if user is not None:
+                cache.delete(attempts_key)
                 login(request, user)
                 messages.success(request, f"Bienvenue {user.first_name or user.username} !")
                 if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
                     next_url = reverse("home")
                 return redirect(next_url)
+            cache.set(attempts_key, cache.get(attempts_key, 0) + 1, LOGIN_BLOCK_SECONDS)
             error = "Adresse e-mail ou mot de passe incorrect."
 
     return render(request, "tardigene/accounts/login.html", {
@@ -117,8 +130,16 @@ def moderation(request):
         if not user_id.isdigit():
             messages.error(request, "Compte introuvable.")
             return redirect("moderation")
-        account = get_object_or_404(User, pk=user_id)
+        account = User.objects.filter(pk=user_id).first()
+        if account is None:
+            messages.error(request, "Compte introuvable.")
+            return redirect("moderation")
         name = account.get_full_name() or account.username
+
+        # Administrator accounts are protected, active or not
+        if account.is_superuser and action in ("reject", "delete", "make_moderator", "remove_moderator"):
+            messages.error(request, "Un compte administrateur ne peut pas être modifié depuis cette page.")
+            return redirect("moderation")
 
         if action in ("approve", "reject"):
             if account.is_active:
@@ -147,10 +168,12 @@ def moderation(request):
             messages.success(request, f"{name} est maintenant modérateur.")
         elif action == "remove_moderator" and group:
             account.groups.remove(group)
-            messages.success(request, f"{name} n'est plus modérateur (il reste contributeur).")
+            messages.success(request, f"{name} n'est plus modérateur : son compte reste un compte contributeur.")
         elif action == "delete":
             account.delete()
             messages.success(request, f"Le compte de {name} a été supprimé.")
+        else:
+            messages.error(request, "Action inconnue.")
 
         return redirect("moderation")
 

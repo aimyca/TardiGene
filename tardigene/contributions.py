@@ -5,13 +5,14 @@ others wait for a moderator. Imports are kept as JSON files in data/imports/.
 
 import json
 import re
+import uuid
 from datetime import datetime
 
 from django.conf import settings
 from django.db import transaction
 
 from .bioinformatics.comparison_pipeline import importer
-from .bioinformatics.file_statistics import STAT_FIELDS, collect_statistics, gene_density
+from .bioinformatics.file_statistics import STAT_FIELDS, collect_statistics, gene_density, open_text
 from .gene_import import import_genes, import_genes_csv, read_genes_csv
 from .genes_of_interest import genomes
 from .models import Assembly, Record
@@ -39,8 +40,9 @@ def save_uploaded_file(upload, species_name):
     """Copy the uploaded file to data/imports/files/ and return its path."""
     FILES_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = FILES_DIR / f"{timestamp}_{safe_name(species_name)}_{safe_name(upload.name)}"
-    with open(path, "wb") as destination:
+    # Random part: two uploads in the same second never share a file
+    path = FILES_DIR / f"{timestamp}_{uuid.uuid4().hex[:8]}_{safe_name(species_name)}_{safe_name(upload.name)}"
+    with open(path, "xb") as destination:
         for chunk in upload.chunks():
             destination.write(chunk)
     return path
@@ -55,6 +57,13 @@ def file_statistics(path, data_type):
             raise ImportRefused(f"Tableau de gènes : {error}")
         return None
 
+    if data_type in ("genome", "protein"):
+        protein = looks_like_protein_fasta(path)
+        if data_type == "genome" and protein:
+            raise ImportRefused("Ce fichier contient des protéines : choisissez le type « Protéines (FASTA) ».")
+        if data_type == "protein" and not protein:
+            raise ImportRefused("Ce fichier contient de l'ADN : choisissez le type « Génome (FASTA) ».")
+
     argument = STATISTICS_ARGUMENT.get(data_type)
     if argument is None:
         return None
@@ -63,6 +72,26 @@ def file_statistics(path, data_type):
     if stats["errors"]:
         raise ImportRefused(stats["errors"][0])
     return stats
+
+
+DNA_LETTERS = set("ACGTUNRYSWKMBDHV-")
+
+
+def looks_like_protein_fasta(path, sample=100_000):
+    """True if more than 10 % of the first letters of the file are not nucleotides."""
+    letters = 0
+    others = 0
+    with open_text(path) as handle:
+        for line in handle:
+            if line.startswith(">"):
+                continue
+            for letter in line.strip().upper():
+                letters += 1
+                if letter not in DNA_LETTERS:
+                    others += 1
+            if letters >= sample:
+                break
+    return letters > 0 and others / letters > 0.1
 
 
 def same_assembly_id(accession):
@@ -195,9 +224,10 @@ def ncbi_assembly_of(species_name):
 
 def prepare_genome(species_name, data_type=None, file_path=None, assembly=None):
     """Start the background preparation of the species genome; None if it is already ready."""
+    # An uploaded file never replaces the BLAST database of a species that already has one
+    if genomes.has_blast_db(species_name):
+        return None
     genome_file = file_path if data_type == "genome" else None
-    if genome_file is None and genomes.has_blast_db(species_name):
-        return None  # already ready: nothing new to prepare
 
     accession = assembly.id if assembly and genomes.is_ncbi_accession(assembly.id) else None
     return start_preparation(species_name, accession=accession or ncbi_assembly_of(species_name),

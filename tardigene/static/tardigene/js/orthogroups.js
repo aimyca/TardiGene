@@ -46,7 +46,9 @@
         });
         return `<tr><td><em>${esc(s)}</em></td><td>${present}</td><td>${genes}</td><td>${own}</td></tr>`;
       }).join("") +
-      `<tr><td><strong>Partagés par toutes</strong></td><td colspan="3">${shared} orthogroupes</td></tr>`;
+      (sp.length > 1
+        ? `<tr><td><strong>Partagés par toutes</strong></td><td colspan="3">${shared} orthogroupes</td></tr>`
+        : "");
 
       // Heatmap : les plus grandes familles
       const top = rows
@@ -70,6 +72,7 @@
     }
 
     document.getElementById("compare-button")?.addEventListener("click", render);
+    document.getElementById("species-selection")?.addEventListener("change", render);
     render();
   }
 

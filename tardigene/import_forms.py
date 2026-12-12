@@ -8,6 +8,8 @@ from django import forms
 from .models import Record
 from .web.wikipedia import add_source
 
+SPECIES_NAME = re.compile(r"[A-Za-z][A-Za-z0-9 .\-]{2,254}")
+
 ALLOWED_EXTENSIONS = {
     "protein": (".faa", ".fa", ".fasta"),
     "genome": (".fna", ".fa", ".fasta"),
@@ -117,9 +119,14 @@ class ImportForm(forms.Form):
                 raise forms.ValidationError("Veuillez sélectionner une espèce.")
             return name
 
-        name = " ".join(data.get("new_species_name", "").split())
+        # "Hypsibius_exemplaris" is the same species as "Hypsibius exemplaris"
+        name = " ".join(data.get("new_species_name", "").replace("_", " ").split())
         if not name:
             raise forms.ValidationError("Indiquez le nom scientifique de la nouvelle espèce.")
+        if not SPECIES_NAME.fullmatch(name):
+            raise forms.ValidationError(
+                "Le nom scientifique ne peut contenir que des lettres, des chiffres, "
+                "des espaces, des points et des tirets.")
         if Record.objects.filter(scientific_name__iexact=name).exists():
             raise forms.ValidationError(
                 "Cette espèce existe déjà dans TardiGen : choisissez « Espèce déjà existante ».")

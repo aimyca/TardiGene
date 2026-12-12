@@ -85,7 +85,7 @@ def species_detail(request):
         return redirect(reverse("species_detail") + "?" + urlencode({"species": first.scientific_name}))
 
     # scientific_name is not unique in the model: take the first record
-    species = Record.objects.filter(scientific_name=species_name).order_by("pk").first()
+    species = Record.objects.filter(scientific_name__iexact=species_name).order_by("pk").first()
     if species is None:
         raise Http404("Espèce inconnue")
     assemblies = list(species.assemblies.order_by("id"))
@@ -130,7 +130,11 @@ def gene_list(request):
             Q(assembly__species__scientific_name__icontains=q)
         )
 
-    page = Paginator(genes, 50).get_page(request.GET.get("page"))
+    page_number = request.GET.get("page")
+    # page=0 or a negative page goes to the first page, not the last one
+    if page_number and page_number.lstrip("-").isdigit() and int(page_number) < 1:
+        page_number = 1
+    page = Paginator(genes, 50).get_page(page_number)
 
     # Genes of interest (first page only): the whole catalogue without search,
     # otherwise only the genes whose name, type or documented species match
@@ -265,9 +269,14 @@ def _fasta_from_request(request, text_field, file_field):
     if uploaded:
         if uploaded.size > analysis.MAX_UPLOAD_BYTES:
             raise ValueError("Fichier trop volumineux (10 Mo maximum).")
-        return uploaded.read().decode("utf-8", errors="replace")
+        text = uploaded.read().decode("utf-8", errors="replace")
+    else:
+        text = request.POST.get(text_field, "").strip()
 
-    return request.POST.get(text_field, "").strip()
+    # A sequence pasted without a ">" header line gets one
+    if text and not text.lstrip().startswith(">"):
+        text = ">sequence\n" + text
+    return text
 
 
 def sequence_analysis(request):
@@ -281,6 +290,7 @@ def sequence_analysis(request):
         "form": request.POST,
         "selected_databases": request.POST.getlist("databases") or ([genome] if genome in databases else []),
         "active_tab": "mafft" if tool == "mafft" else "blast",
+        "blast_submitted": request.method == "POST" and tool == "blast",
     }
 
     if request.method == "POST":
@@ -295,10 +305,13 @@ def sequence_analysis(request):
                 if not fasta or not hits:
                     raise ValueError("Aucun résultat BLAST disponible.")
 
-                selected_indices = [
-                    int(index)
-                    for index in request.POST.getlist("selected_hits")
-                ]
+                try:
+                    selected_indices = [
+                        int(index)
+                        for index in request.POST.getlist("selected_hits")
+                    ]
+                except ValueError:
+                    raise ValueError("Sélection de hits invalide.")
 
                 if any(index < 0 or index >= len(hits)
                        for index in selected_indices):
@@ -676,13 +689,14 @@ def check_ncbi_accession(request):
         }, status=502)
 
     organism = report.get("organism") or {}
-    assembly_info = report.get("assemblyInfo") or {}
+    # The NCBI API v2 answers in snake_case (organism_name); older answers used camelCase
+    assembly_info = report.get("assembly_info") or report.get("assemblyInfo") or {}
 
     return JsonResponse({
         "valid": True,
         "accession": report["accession"],
-        "scientific_name": organism.get("organismName", ""),
-        "assembly_name": assembly_info.get("assemblyName", "")
+        "scientific_name": organism.get("organism_name") or organism.get("organismName", ""),
+        "assembly_name": assembly_info.get("assembly_name") or assembly_info.get("assemblyName", "")
     })
 
 

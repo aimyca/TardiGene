@@ -91,7 +91,7 @@
                                 type="checkbox"
                                 name="databases"
                                 value="{{ name }}"
-                                {% if not selected_databases or name in selected_databases %}checked{% endif %}
+                                {% if name in selected_databases or not blast_submitted and not selected_databases %}checked{% endif %}
                             >
                             <em>{{ name }}</em>
                         </label>
@@ -175,8 +175,8 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Espèce</th>
                             <th>Sélection</th>
+                            <th>Espèce</th>
                             <th>Séquence cible</th>
                             <th>Identité (%)</th>
                             <th>Longueur</th>

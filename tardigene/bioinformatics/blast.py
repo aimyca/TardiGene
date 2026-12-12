@@ -1,5 +1,6 @@
-import subprocess
 import csv
+import math
+import subprocess
 from pathlib import Path
 from .blast_db import validate_blast_db
 from .fasta_utils import validate_fasta
@@ -16,12 +17,12 @@ BLAST_FLOAT_COLUMNS = ["pident", "evalue", "bitscore", "qcovhsp"]
 BLAST_TASKS = {"blastn", "blastn-short", "megablast", "dc-megablast"}
 
 def validate_blast_parameters(evalue, max_target_seqs, perc_identity, task, num_threads):
-    if not evalue > 0:
-        raise ValueError("L'E-value doit être positive")
-    if not isinstance(max_target_seqs, int) or max_target_seqs < 1:
-        raise ValueError("Le nombre maximum de séquences cibles doit être un entier positif")
+    if not (math.isfinite(evalue) and evalue > 0):
+        raise ValueError("L'E-value doit être un nombre positif.")
+    if not isinstance(max_target_seqs, int) or not 1 <= max_target_seqs <= 500:
+        raise ValueError("Le nombre maximum de séquences cibles doit être compris entre 1 et 500.")
     if not 0 <= perc_identity <= 100:
-        raise ValueError("Le pourcentage d'identité doit être comprise entre 0 et 100")
+        raise ValueError("Le pourcentage d'identité doit être compris entre 0 et 100.")
     if task not in BLAST_TASKS:
         raise ValueError(f"Stratégie BLAST invalide: {task}")
     if not isinstance(num_threads, int) or num_threads < 1:

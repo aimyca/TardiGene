@@ -126,6 +126,17 @@
      * sélectionnées : l'espèce la plus haute vaut 100 %.
      */
     function radarChart(rows, keys) {
+        // A missing value is not 0: only species with a value for every criterion are drawn
+        rows = rows.filter(function (r) {
+            return keys.every(function (key) { return r[key] !== null && r[key] !== undefined; });
+        });
+        if (rows.length < 2) {
+            const note = document.createElement("p");
+            note.className = "muted";
+            note.textContent = "Radar non affiché : moins de 2 espèces ont une valeur pour tous les critères choisis.";
+            addChartContainer().appendChild(note);
+            return;
+        }
         const maxima = {};
         keys.forEach(function (key) {
             maxima[key] = Math.max.apply(null, rows.map(function (r) { return r[key] || 0; }));

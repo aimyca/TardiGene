@@ -692,6 +692,7 @@ document.addEventListener("DOMContentLoaded", function () {
             // Only NCBI numbers can be checked here; Ensembl and NGDC
             // assemblies are checked by the server when the form is sent
             if (!accession || !NCBI_ACCESSION.test(accession)) {
+                warnIfNotAccession();
                 return true;
             }
 
