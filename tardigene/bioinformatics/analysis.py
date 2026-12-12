@@ -29,7 +29,8 @@ from .mafft import run_mafft, prepare_mafft_input
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024   # 10 Mo par fichier envoyé
 MAX_MAFFT_SEQUENCES = 200
-MAX_ALIGNMENT_COLUMNS = 300           # colonnes affichées (l'alignement complet reste téléchargeable)
+ALIGNMENT_BLOCK = 60
+MAX_ALIGNMENT_CELLS = 300_000
 MAFFT_TIMEOUT = 300                   # secondes
 
 
@@ -251,47 +252,115 @@ def run_mafft_alignment(fasta_text):
 
 def build_alignment_view(records):
     """
-    Prépare l'affichage : chaque position est comparée à la 1re séquence (référence).
-      same = identique, diff = différente, gap = trou (-),
-      ins  = base présente là où la référence a un trou (insertion)
-    Le % d'identité est calculé sur les positions sans trou.
+    Prépare l'affichage, comme les alignements par paires de NCBI BLAST : chaque séquence
+    est comparée à la 1re (référence), sur sa région alignée (Range), par blocs de 60.
+    Les variants sont notés comme dans CtypApp : G946A, ins_G933, del_T940.
     """
     reference = str(records[0].seq).upper()
-    rows = []
-
-    for record in records:
-        sequence = str(record.seq).upper()
-        cells = []
-        matches = compared = 0
-
-        for i, char in enumerate(sequence):
-            ref_char = reference[i] if i < len(reference) else "-"
-
-            if char != "-" and ref_char != "-":
-                compared += 1
-                matches += char == ref_char
-
-            if i < MAX_ALIGNMENT_COLUMNS:
-                if char == "-":
-                    css = "gap"
-                elif ref_char == "-":
-                    css = "ins"
-                elif char == ref_char:
-                    css = "same"
-                else:
-                    css = "diff"
-                cells.append((char, css))
-
-        rows.append({
-            "id": record.description or record.id,
-            "cells": cells,
-            "identity": round(100 * matches / compared, 1) if compared else None,
-        })
-
     length = len(reference)
+    budget = MAX_ALIGNMENT_CELLS
+
+    ref_position, count = [], 0
+    for char in reference:
+        if char != "-":
+            count += 1
+        ref_position.append(count if char != "-" else None)
+
+    pairs = []
+    for record in records[1:]:
+        sequence = str(record.seq).upper().ljust(length, "-")
+        paired = [i for i in range(length) if sequence[i] != "-" and reference[i] != "-"]
+        pair = {"id": record.description or record.id, "short_id": record.id,
+                "range": "—", "identities": "—", "gaps": "—", "variants": [], "blocks": [],
+                "truncated": False}
+        if paired:
+            columns = [i for i in range(paired[0], paired[-1] + 1)
+                       if sequence[i] != "-" or reference[i] != "-"]
+            identities = sum(sequence[i] == reference[i] for i in columns)
+            gaps = sum((sequence[i] == "-") != (reference[i] == "-") for i in columns)
+            total = len(columns)
+            pair.update({
+                "range": f"{ref_position[paired[0]]} à {ref_position[paired[-1]]}",
+                "identities": f"{identities}/{total} ({round(100 * identities / total)} %)",
+                "gaps": f"{gaps}/{total} ({round(100 * gaps / total)} %)",
+                "variants": list_variants(sequence, reference, columns, ref_position),
+            })
+            shown = columns[:max(ALIGNMENT_BLOCK, budget // 2)]
+            budget -= 2 * len(shown)
+            pair["truncated"] = len(shown) < len(columns)
+            pair["blocks"] = pairwise_blocks(reference, sequence, shown)
+        pairs.append(pair)
+
     return {
-        "rows": rows,
+        "reference": records[0].description or records[0].id,
+        "reference_id": records[0].id,
+        "pairs": pairs,
         "length": length,
-        "shown": min(length, MAX_ALIGNMENT_COLUMNS),
-        "truncated": length > MAX_ALIGNMENT_COLUMNS,
+        "count": len(records),
     }
+
+
+NUCLEOTIDE_CLASSES = {"A": "nt-a", "C": "nt-c", "G": "nt-g", "T": "nt-t", "U": "nt-t"}
+
+
+def residue_class(char):
+    """Classe CSS de couleur d'un caractère de l'alignement."""
+    if char == "-":
+        return "gap"
+    return NUCLEOTIDE_CLASSES.get(char, "aa")
+
+
+def pairwise_blocks(reference, sequence, columns):
+    """Découpe une paire alignée en blocs Query / correspondance / Sbjct."""
+    ref_before = [0] * (len(reference) + 1)
+    seq_before = [0] * (len(sequence) + 1)
+    for i in range(len(reference)):
+        ref_before[i + 1] = ref_before[i] + (reference[i] != "-")
+        seq_before[i + 1] = seq_before[i] + (sequence[i] != "-")
+
+    def bounds(before, text, block):
+        letters = [i for i in block if text[i] != "-"]
+        return (before[letters[0]] + 1, before[letters[-1] + 1]) if letters else ("", "")
+
+    blocks = []
+    for start in range(0, len(columns), ALIGNMENT_BLOCK):
+        block = columns[start:start + ALIGNMENT_BLOCK]
+        ref_cells, match_cells, seq_cells = [], [], []
+        for i in block:
+            ref_char, char = reference[i], sequence[i]
+            same = ref_char == char != "-"
+            extra = "" if same else " mismatch"
+            ref_cells.append((ref_char, residue_class(ref_char) + extra))
+            seq_cells.append((char, residue_class(char) + extra))
+            match_cells.append(("|" if same else " ", residue_class(char)))
+        ref_start, ref_end = bounds(ref_before, reference, block)
+        seq_start, seq_end = bounds(seq_before, sequence, block)
+        blocks.append({"ref": ref_cells, "match": match_cells, "seq": seq_cells,
+                       "ref_start": ref_start, "ref_end": ref_end,
+                       "seq_start": seq_start, "seq_end": seq_end})
+    return blocks
+
+
+def list_variants(sequence, reference, columns, ref_position):
+    """Liste les variants par rapport à la Query (ex. G946A, ins_G933, del_T940)."""
+    variants, k = [], 0
+    while k < len(columns):
+        i = columns[k]
+        char, ref_char = sequence[i], reference[i]
+        if char != "-" and ref_char != "-":
+            if char != ref_char:
+                variants.append(f"{ref_char}{ref_position[i]}{char}")
+            k += 1
+            continue
+        kind = "ins" if ref_char == "-" else "del"
+        run = []
+        while k < len(columns) and (reference[columns[k]] == "-") == (kind == "ins") \
+                and (sequence[columns[k]] == "-") != (reference[columns[k]] == "-"):
+            run.append(columns[k])
+            k += 1
+        if kind == "ins":
+            after = next((ref_position[j] for j in range(run[0] - 1, -1, -1) if ref_position[j]), 0)
+            variants.append(f"ins_{''.join(sequence[j] for j in run)}{after}")
+        else:
+            variants.append(f"del_{''.join(reference[j] for j in run)}{ref_position[run[0]]}")
+    return variants

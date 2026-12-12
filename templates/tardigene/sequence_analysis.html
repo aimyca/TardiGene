@@ -287,32 +287,61 @@
         <h2 class="results-title">Alignement</h2>
 
         <p class="muted">
-            {{ alignment.rows|length }} séquences · {{ alignment.length|thousands }} positions
-            {% if alignment.truncated %}
-                · affichage des {{ alignment.shown }} premières positions
-            {% endif %}
+            {{ alignment.count }} séquences · {{ alignment.length|thousands }} positions alignées ·
+            Query (référence) : <b>{{ alignment.reference_id }}</b>
         </p>
 
         <div class="alignment-legend">
-            <span><i class="same">A</i> identique à la référence</span>
-            <span><i class="diff">T</i> différente</span>
-            <span><i class="gap">-</i> trou</span>
-            <span><i class="ins">C</i> insertion (absente de la référence)</span>
+            <span><i class="nt-a">A</i><i class="nt-c">C</i><i class="nt-g">G</i><i class="nt-t">T</i> couleur de chaque base</span>
+            <span><b class="match-key">|</b> base identique</span>
+            <span><i class="nt-g mismatch">G</i> base différente</span>
+            <span><i class="gap mismatch">-</i> gap</span>
         </div>
 
-        <div class="alignment">
-            {% for row in alignment.rows %}
-                <div>
-                    <b title="{{ row.id }}">
-                        {{ row.id|truncatechars:30 }}
-                        <small>
-                            {% if forloop.first %}référence{% else %}{{ row.identity|default:"—" }} % id.{% endif %}
-                        </small>
-                    </b>
-                    <span>{% for char, css in row.cells %}<i class="{{ css }}">{{ char }}</i>{% endfor %}</span>
+        {% for pair in alignment.pairs %}
+            <article class="pairwise">
+                <h3 title="{{ pair.id }}">{{ pair.id }}</h3>
+                <div class="pairwise-stats">
+                    <div><small>Range</small><strong>{{ pair.range }}</strong></div>
+                    <div><small>Identities</small><strong>{{ pair.identities }}</strong></div>
+                    <div><small>Gaps</small><strong>{{ pair.gaps }}</strong></div>
                 </div>
-            {% endfor %}
-        </div>
+
+                <div class="pairwise-variants">
+                    <small>Variants (polymorphismes)</small>
+                    {% if pair.variants %}
+                        <p>{% for variant in pair.variants %}<span>{{ variant }}</span>{% endfor %}</p>
+                    {% else %}
+                        <p class="muted">Aucun : séquence identique à la Query sur ce Range.</p>
+                    {% endif %}
+                </div>
+
+                <div class="pairwise-blocks">
+                    {% for block in pair.blocks %}
+                        <div class="pairwise-block">
+                            <div class="pairwise-line">
+                                <b>Query</b><small>{{ block.ref_start }}</small>
+                                <span>{% for char, css in block.ref %}<i class="{{ css }}">{{ char }}</i>{% endfor %}</span>
+                                <small>{{ block.ref_end }}</small>
+                            </div>
+                            <div class="pairwise-line match">
+                                <b></b><small></small>
+                                <span>{% for char, css in block.match %}<i class="{{ css }}">{{ char }}</i>{% endfor %}</span>
+                                <small></small>
+                            </div>
+                            <div class="pairwise-line">
+                                <b>Sbjct</b><small>{{ block.seq_start }}</small>
+                                <span>{% for char, css in block.seq %}<i class="{{ css }}">{{ char }}</i>{% endfor %}</span>
+                                <small>{{ block.seq_end }}</small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    {% if pair.truncated %}
+                        <p class="muted">Alignement trop long pour être affiché en entier : la suite est dans le FASTA ci-dessous.</p>
+                    {% endif %}
+                </div>
+            </article>
+        {% endfor %}
 
         <details>
             <summary>Alignement complet (FASTA)</summary>

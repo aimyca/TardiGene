@@ -252,3 +252,118 @@
 
 .alignment i.ins,
 .alignment-legend i.ins  { background: #cdb9f5; color: #3a1a8c; }
+
+/* Alignement MAFFT par paires */
+.alignment-legend i.nt-a, .pairwise i.nt-a { color: #00702a; }
+.alignment-legend i.nt-c, .pairwise i.nt-c { color: #0b3fa8; }
+.alignment-legend i.nt-g, .pairwise i.nt-g { color: #9a5200; }
+.alignment-legend i.nt-t, .pairwise i.nt-t { color: #b0001c; }
+.alignment-legend i.aa,   .pairwise i.aa   { color: #33285c; }
+.alignment-legend i.gap,  .pairwise i.gap  { color: #9a93ab; }
+.alignment-legend i.nt-a, .alignment-legend i.nt-c,
+.alignment-legend i.nt-g, .alignment-legend i.nt-t { background: transparent; font-weight: 700; }
+.alignment-legend i.mismatch, .pairwise i.mismatch { background: #ffb84d; color: #5c3000; font-weight: 700; border-radius: 2px; }
+.match-key { font: 700 14px monospace; color: #6b47be; }
+
+.pairwise {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    padding: 16px 18px;
+    margin: 16px 0;
+}
+
+.pairwise h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.pairwise-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    padding: 8px 0 10px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.pairwise-stats small, .pairwise-variants small {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.pairwise-stats strong {
+    font: 600 13px monospace;
+}
+
+.pairwise-variants {
+    margin: 12px 0 4px;
+}
+
+.pairwise-variants p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 0;
+}
+
+.pairwise-variants span {
+    font: 700 12px monospace;
+    color: #c2560a;
+    background: #fff6ea;
+    border: 1px dashed #f3b26b;
+    border-radius: 6px;
+    padding: 3px 8px;
+}
+
+.pairwise-blocks {
+    overflow-x: auto;
+    padding-top: 6px;
+}
+
+.pairwise-block {
+    padding: 8px 0;
+    width: max-content;
+}
+
+.pairwise-line {
+    display: grid;
+    grid-template-columns: 56px 48px max-content 48px;
+    align-items: center;
+}
+
+.pairwise-line > b {
+    font-size: 12px;
+}
+
+.pairwise-line > small {
+    font: 12px monospace;
+    color: var(--muted);
+    text-align: right;
+    padding-right: 8px;
+}
+
+.pairwise-line > small:last-child {
+    text-align: left;
+    padding: 0 0 0 8px;
+}
+
+.pairwise-line span {
+    display: flex;
+}
+
+.pairwise-line i {
+    font: normal 13px/18px monospace;
+    width: 9px;
+    text-align: center;
+    border-radius: 2px;
+}
+
+.pairwise-line.match i {
+    font-weight: 700;
+    line-height: 12px;
+}
