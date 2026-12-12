@@ -15,8 +15,8 @@ function formatFasta(header, sequence, width = 60) {
 }
 
 // Data written by the view with json_script (readJsonScript only returns arrays)
-function readSequenceData() {
-    const element = document.getElementById("gene-sequence-data");
+function readSequenceData(id) {
+    const element = document.getElementById(id);
 
     if (!element) {
         return null;
@@ -67,12 +67,12 @@ function copyText(text) {
 }
 
 
-document.addEventListener("DOMContentLoaded", function () {
+// One block of buttons per sequence (protein and/or DNA)
+function setupSequenceActions(actions) {
 
-    const data = readSequenceData();
-    const actions = document.querySelector(".sequence-actions");
+    const data = readSequenceData(actions.dataset.sequenceSource);
 
-    if (!data || !actions) {
+    if (!data) {
         return;
     }
 
@@ -124,4 +124,9 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
     });
+}
+
+
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".sequence-actions[data-sequence-source]").forEach(setupSequenceActions);
 });

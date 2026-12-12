@@ -156,6 +156,31 @@ def download_ncbi_annotation(species_name, genome_file):
     return Path(gff[0]), Path(proteins[0]) if proteins else None
 
 
+def download_ncbi_cds(species_name, genome_file):
+    """
+    Download the coding sequences (DNA) of an NCBI assembly, next to its genome:
+    <accession>_<assembly>_cds_from_genomic.fna.gz. Returns the local path, or
+    None when NCBI has no such file (assembly not annotated).
+    """
+    url = genome_file["url"][:-len("_genomic.fna.gz")] + "_cds_from_genomic.fna.gz"
+    path = download_folder(species_name, genome_file["accession"]) / url.rsplit("/", 1)[-1]
+    if path.is_file() and path.stat().st_size > 0:
+        return path
+
+    response = requests.get(url, headers=HEADERS, timeout=TIMEOUT, stream=True)
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".part")
+    with open(partial, "wb") as handle:
+        for chunk in response.iter_content(chunk_size=1 << 20):
+            handle.write(chunk)
+    partial.replace(path)
+    return path
+
+
 def remove_downloaded_genome(species_name, accession):
     """--force: delete the previous download (and its decompressed copy) to fetch it again."""
     folder = download_folder(species_name, accession)

@@ -7,6 +7,7 @@ species_preparation.py); it can also be run by hand:
 
     python manage.py prepare_species --species "Ramazzottius varieornatus" --accession GCA_001949185.1
     python manage.py prepare_species --species "Hypsibius sp." --genome data/imports/files/genome.fna
+    python manage.py prepare_species --species "Ramazzottius varieornatus" --accession GCA_001949185.1 --cds-only
 
 Its progress is written in data/imports/preparation/<Species>.json.
 """
@@ -17,6 +18,7 @@ from pathlib import Path
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
+from tardigene import coding_sequences
 from tardigene.bioinformatics.file_statistics import genome_statistics
 from tardigene.gene_import import import_genes
 from tardigene.genes_of_interest import genomes
@@ -34,11 +36,20 @@ class Command(BaseCommand):
         parser.add_argument("--genes-only", action="store_true",
                             help="Importe seulement la liste des gènes (annotation NCBI), "
                                  "pour une espèce déjà prête pour le BLAST.")
+        parser.add_argument("--cds-only", action="store_true",
+                            help="Télécharge seulement les séquences codantes (ADN) des gènes déjà importés, "
+                                 "sans réimporter la liste des gènes.")
 
     def handle(self, *args, **options):
         species = options["species"].strip()
         if not options["accession"] and not options["genome"]:
             raise CommandError("Indiquez --accession ou --genome.")
+
+        if options["cds_only"]:
+            if not options["accession"]:
+                raise CommandError("--cds-only demande --accession.")
+            self.stdout.write(self.import_coding_sequences(species, options["accession"]))
+            return
 
         if options["genes_only"]:
             genes = self.import_annotated_genes(species, options["accession"])
@@ -129,12 +140,30 @@ class Command(BaseCommand):
             count = import_genes(assembly, gff, proteins)
             fill_annotation_statistics(assembly, count, proteins)
             message = f"Annotation trouvée et importée ({count} gènes)."
-            if proteins:
-                return message + " Protéines trouvées et importées."
-            return message + " Protéines : non disponibles sur NCBI."
+            if not proteins:
+                return message + " Protéines : non disponibles sur NCBI."
+            message += " Protéines trouvées et importées."
+            # The DNA of the genes is a bonus too: the gene list stays if it fails
+            return message + " " + self.import_coding_sequences(species, accession, genome_file)
         except Exception as error:
             self.stderr.write(f"Import de l'annotation impossible : {error}")
             return "L'annotation NCBI n'a pas pu être importée."
+
+    def import_coding_sequences(self, species, accession, genome_file=None):
+        """Download the DNA of the genes (NCBI CDS file) and index it; returns a sentence."""
+        try:
+            genome_file = genome_file or genomes.ncbi_genome_file(accession)
+            cds = genomes.download_ncbi_cds(species, genome_file)
+            if cds is None:
+                return "Séquences ADN des gènes : non disponibles sur NCBI."
+            _, proteins = genomes.download_ncbi_annotation(species, genome_file)
+            kept, rejected = coding_sequences.build_index(
+                cds, proteins, coding_sequences.index_path(species, accession))
+            message = f"Séquences ADN des gènes importées ({kept} vérifiées par traduction"
+            return message + (f", {rejected} écartées)." if rejected else ").")
+        except Exception as error:
+            self.stderr.write(f"Import des séquences ADN impossible : {error}")
+            return "Les séquences ADN des gènes n'ont pas pu être importées."
 
     def detect_genes_of_interest(self, species):
         write_status(species, step="detection")

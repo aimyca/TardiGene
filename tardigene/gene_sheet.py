@@ -5,6 +5,7 @@ from urllib.parse import quote
 
 from django.urls import reverse
 
+from .coding_sequences import coding_sequence
 from .models import Record
 from .templatetags.number_tags import thousands
 
@@ -139,6 +140,8 @@ def build_gene_sheet(gene):
         missing.append("transcriptome associé")
 
     sequence = clean_sequence(gene)
+    # DNA of the gene (NCBI CDS file), only when the stored sequence is the protein
+    cds = coding_sequence(gene) if gene.sequence_type == "protein" else ""
 
     return {
         "identification": identification,
@@ -151,4 +154,8 @@ def build_gene_sheet(gene):
         # Read by gene_detail.js (copy and FASTA download): original header, raw sequence
         "sequence_data": {"header": gene.gene_id, "sequence": sequence,
                           "filename": fasta_filename(gene)} if sequence else None,
+        "cds_length": len(cds),
+        "cds_lines": sequence_lines(cds),
+        "cds_data": {"header": f"{gene.gene_id} CDS", "sequence": cds,
+                     "filename": fasta_filename(gene).replace(".fasta", "_cds.fasta")} if cds else None,
     }

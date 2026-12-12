@@ -102,40 +102,6 @@
             {% endif %}
         </section>
 
-        <section class="card">
-            <h2>
-                {% if gene.sequence_type == "protein" %}Séquence protéique
-                {% elif gene.sequence_type == "nucleotide" %}Séquence nucléotidique
-                {% else %}Séquence biologique{% endif %}
-            </h2>
-
-            {% if sequence_data %}
-                <!-- Copy / download buttons: shown by gene_detail.js -->
-                <div class="actions sequence-actions" hidden>
-                    <button type="button" class="btn secondary" data-sequence-action="copy">Copier</button>
-                    <button type="button" class="btn secondary" data-sequence-action="download">Télécharger FASTA</button>
-                    {% if gene.sequence_type == "nucleotide" %}
-                        <a href="{% url 'sequence_analysis' %}" class="btn secondary" data-sequence-action="blast">Lancer un BLAST avec cette séquence</a>
-                    {% endif %}
-                    <span class="message sequence-message" role="status" hidden></span>
-                </div>
-
-                <!-- 60 letters per line; the positions cannot be selected, so a manual copy keeps only the sequence -->
-                <pre class="sequence-box numbered">{% for line in sequence_lines %}<span class="seq-pos" aria-hidden="true">{{ line.position }} </span>{{ line.letters }}{% if not forloop.last %}
-{% endif %}{% endfor %}</pre>
-
-                {% if gene.sequence_type != "nucleotide" %}
-                    <p class="blast-note"><small class="muted">BLASTn ne s'applique qu'aux séquences nucléotidiques.</small></p>
-                {% endif %}
-
-                {{ sequence_data|json_script:"gene-sequence-data" }}
-            {% else %}
-                <div class="note">
-                    Aucune séquence disponible pour ce gène.
-                </div>
-            {% endif %}
-        </section>
-
     </div>
 
     <div>
@@ -172,6 +138,63 @@
         </section>
 
     </div>
+
+</div>
+
+<!-- SÉQUENCES : protéine et ADN côte à côte quand les deux existent -->
+<div class="gene-sequences{% if cds_data %} two{% endif %}">
+
+        <section class="card">
+            <h2>
+                {% if gene.sequence_type == "protein" %}Séquence protéique
+                {% elif gene.sequence_type == "nucleotide" %}Séquence nucléotidique
+                {% else %}Séquence biologique{% endif %}
+            </h2>
+
+            {% if sequence_data %}
+                <!-- Copy / download buttons: shown by gene_detail.js -->
+                <div class="actions sequence-actions" data-sequence-source="gene-sequence-data" hidden>
+                    <button type="button" class="btn secondary" data-sequence-action="copy">Copier</button>
+                    <button type="button" class="btn secondary" data-sequence-action="download">Télécharger FASTA</button>
+                    {% if gene.sequence_type == "nucleotide" %}
+                        <a href="{% url 'sequence_analysis' %}" class="btn secondary" data-sequence-action="blast">Lancer un BLAST avec cette séquence</a>
+                    {% endif %}
+                    <span class="message sequence-message" role="status" hidden></span>
+                </div>
+
+                <!-- 60 letters per line; the positions cannot be selected, so a manual copy keeps only the sequence -->
+                <pre class="sequence-box numbered">{% for line in sequence_lines %}<span class="seq-pos" aria-hidden="true">{{ line.position }} </span>{{ line.letters }}{% if not forloop.last %}
+{% endif %}{% endfor %}</pre>
+
+                {% if gene.sequence_type != "nucleotide" %}
+                    <p class="blast-note"><small class="muted">BLASTn ne s'applique qu'aux séquences nucléotidiques{% if cds_data %} : utilisez la séquence codante (ADN){% endif %}.</small></p>
+                {% endif %}
+
+                {{ sequence_data|json_script:"gene-sequence-data" }}
+            {% else %}
+                <div class="note">
+                    Aucune séquence disponible pour ce gène.
+                </div>
+            {% endif %}
+        </section>
+
+        {% if cds_data %}
+            <section class="card">
+                <h2>Séquence codante (ADN)</h2>
+
+                <div class="actions sequence-actions" data-sequence-source="gene-cds-data" hidden>
+                    <button type="button" class="btn secondary" data-sequence-action="copy">Copier</button>
+                    <button type="button" class="btn secondary" data-sequence-action="download">Télécharger FASTA</button>
+                    <a href="{% url 'sequence_analysis' %}" class="btn secondary" data-sequence-action="blast">Lancer un BLAST avec cette séquence</a>
+                    <span class="message sequence-message" role="status" hidden></span>
+                </div>
+
+                <pre class="sequence-box numbered">{% for line in cds_lines %}<span class="seq-pos" aria-hidden="true">{{ line.position }} </span>{{ line.letters }}{% if not forloop.last %}
+{% endif %}{% endfor %}</pre>
+
+                {{ cds_data|json_script:"gene-cds-data" }}
+            </section>
+        {% endif %}
 
 </div>
 

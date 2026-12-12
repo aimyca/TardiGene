@@ -1,6 +1,10 @@
 /* TARDIGEN - RESPONSIVE (tablettes, mobiles) ET INFOBULLES DU MENU - charge en dernier sur toutes les pages */
 
 @media (max-width: 900px) {
+    .gene-sequences.two {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
 
     aside {
         width: 78px;

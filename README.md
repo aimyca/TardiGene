@@ -140,6 +140,8 @@ python manage.py prepare_species --species "Ramazzottius varieornatus" --accessi
 python manage.py prepare_species --species "Hypsibius sp." --genome path/to/genome.fna
 # Only the gene list, for a species already ready for BLAST
 python manage.py prepare_species --species "Ramazzottius varieornatus" --accession GCA_001949185.1 --genes-only
+# Only the DNA of the genes (NCBI CDS file), shown on the gene pages under the protein
+python manage.py prepare_species --species "Ramazzottius varieornatus" --accession GCA_001949185.1 --cds-only
 ```
 
 Every import is saved as a JSON file in `data/imports/contributions/`, its file in `data/imports/files/`, and the preparation progress in `data/imports/preparation/` (not tracked by git).
